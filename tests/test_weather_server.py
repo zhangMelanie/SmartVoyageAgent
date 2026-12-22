@@ -1,9 +1,11 @@
+import os
 import unittest
 
-from a2a_server import weather_server
 from python_a2a import A2AClient
 
 
+@unittest.skipUnless(os.getenv("RUN_INTEGRATION_TESTS") == "1",
+                     "需要先启动对应 A2A 服务；设置 RUN_INTEGRATION_TESTS=1 后运行")
 class TestWeatherServer(unittest.TestCase):
 
     def test_query(self):

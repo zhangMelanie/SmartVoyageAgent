@@ -77,12 +77,14 @@ class TestFormatEncoder(unittest.TestCase):
 
 # ==================== 2. MCP 服务器集成测试（需要数据库） ====================
 
+@unittest.skipUnless(os.getenv("RUN_INTEGRATION_TESTS") == "1",
+                     "需要 MySQL / 天气 API；设置 RUN_INTEGRATION_TESTS=1 后运行")
 class TestWeatherMCPIntegration(unittest.TestCase):
     """集成测试：天气 MCP 服务器"""
 
     @classmethod
     def setUpClass(cls):
-        from SmartVoyage.mcp_server.mcp_weather_server import WeatherService
+        from mcp_server.mcp_weather_server import WeatherService
         cls.service = WeatherService()
 
     def test_query_weather_single_day(self):
@@ -121,17 +123,19 @@ class TestWeatherMCPIntegration(unittest.TestCase):
 
     # def test_weather_mcp_server_config(self):
     #     """验证天气 MCP 服务器配置"""
-    #     from SmartVoyage.mcp_server.mcp_weather_server import create_weather_mcp_server
+    #     from mcp_server.mcp_weather_server import create_weather_mcp_server
     #     server = create_weather_mcp_server()
     #     self.assertEqual(server.name, "WeatherTools")
 
 
+@unittest.skipUnless(os.getenv("RUN_INTEGRATION_TESTS") == "1",
+                     "需要 MySQL / 天气 API；设置 RUN_INTEGRATION_TESTS=1 后运行")
 class TestTicketMCPIntegration(unittest.TestCase):
     """集成测试：票务 MCP 服务器"""
 
     @classmethod
     def setUpClass(cls):
-        from SmartVoyage.mcp_server.mcp_ticket_server import TicketService
+        from mcp_server.mcp_ticket_server import TicketService
         cls.service = TicketService()
 
     def test_query_train(self):
@@ -206,17 +210,19 @@ class TestTicketMCPIntegration(unittest.TestCase):
 
     # def test_ticket_mcp_server_config(self):
     #     """验证票务 MCP 服务器配置"""
-    #     from SmartVoyage.mcp_server.mcp_ticket_server import create_ticket_mcp_server
+    #     from mcp_server.mcp_ticket_server import create_ticket_mcp_server
     #     server = create_ticket_mcp_server()
     #     self.assertEqual(server.name, "TicketTools")
 
 
+@unittest.skipUnless(os.getenv("RUN_INTEGRATION_TESTS") == "1",
+                     "需要 MySQL / 天气 API；设置 RUN_INTEGRATION_TESTS=1 后运行")
 class TestTripMCPIntegration(unittest.TestCase):
     """集成测试：行程 MCP 服务器"""
 
     @classmethod
     def setUpClass(cls):
-        from SmartVoyage.mcp_server.mcp_trip_server import TripService
+        from mcp_server.mcp_trip_server import TripService
         cls.service = TripService()
 
     def test_query_car_rental(self):
@@ -271,7 +277,7 @@ class TestTripMCPIntegration(unittest.TestCase):
 
     # def test_trip_mcp_server_config(self):
     #     """验证行程 MCP 服务器配置"""
-    #     from SmartVoyage.mcp_server.mcp_trip_server import create_trip_mcp_server
+    #     from mcp_server.mcp_trip_server import create_trip_mcp_server
     #     server = create_trip_mcp_server()
     #     self.assertEqual(server.name, "TripTools")
 
