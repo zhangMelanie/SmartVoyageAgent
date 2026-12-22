@@ -123,5 +123,81 @@ class TestUsageNormalization(unittest.TestCase):
         self.assertEqual(_normalize_usage({}), (None, None, None))
 
 
+class TestRedactionAndMetrics(unittest.TestCase):
+    def test_redact_text_masks_pii(self):
+        from infra.observability.redact import redact_text
+
+        text = "联系 13812345678 或 test@example.com，身份证 110101199001011234，key=sk-abcdefgh12345"
+        masked = redact_text(text, enabled=True)
+        self.assertNotIn("13812345678", masked)
+        self.assertNotIn("test@example.com", masked)
+        self.assertNotIn("110101199001011234", masked)
+        self.assertNotIn("sk-abcdefgh12345", masked)
+        self.assertIn("1**********", masked)
+
+    def test_trace_does_not_store_full_phone(self):
+        trace_id = bind_trace_id(new_trace_id())
+        with trace_span("pii", component="test",
+                        attributes={"input": "我的手机号是 13812345678"}):
+            pass
+        recorded = _read_trace(trace_id)[0]["attributes"]["input"]
+        self.assertNotIn("13812345678", recorded)
+
+    def test_span_records_metrics_and_tokens(self):
+        from infra.observability.metrics import render_prometheus
+
+        bind_trace_id(new_trace_id())
+        with trace_span("llm.metrics_test", component="test", kind="llm") as span:
+            span.add_usage(prompt_tokens=12, completion_tokens=3, total_tokens=15)
+        text = render_prometheus()
+        self.assertIn('smartvoyage_spans_total{component="test"', text)
+        self.assertIn('operation="llm.metrics_test"', text)
+        self.assertIn('smartvoyage_llm_tokens_total{component="test",model="unknown",type="prompt_tokens"} 12', text)
+
+    def test_trace_handler_rotates(self):
+        from logging.handlers import RotatingFileHandler
+        from app.settings import Config
+        from infra.observability import trace as trace_module
+
+        conf = Config()
+        handlers = trace_module._trace_logger.handlers
+        rotating = [h for h in handlers if isinstance(h, RotatingFileHandler)]
+        self.assertTrue(rotating)
+        self.assertEqual(rotating[0].maxBytes, conf.trace_max_bytes)
+        self.assertEqual(rotating[0].backupCount, conf.trace_backup_count)
+
+    def test_http_middleware_records_metrics(self):
+        from infra.observability.metrics import render_prometheus
+
+        app = FastAPI()
+        install_trace_middleware(app)
+
+        @app.get("/metrics-ping")
+        def ping():
+            return {"ok": True}
+
+        client = TestClient(app)
+        response = client.get("/metrics-ping", headers={"X-Session-ID": "sess-metrics"})
+        self.assertEqual(response.headers["X-Session-ID"], "sess-metrics")
+        text = render_prometheus()
+        self.assertIn('path="/metrics-ping"', text)
+
+
+class TestStructuredLogging(unittest.TestCase):
+    def test_json_formatter_includes_context(self):
+        import logging
+        from app.logging import ContextFilter, JsonFormatter
+
+        bind_trace_id("trace-log-test")
+        record = logging.LogRecord("SmartVoyage", logging.INFO, __file__, 1,
+                                   "hello", (), None)
+        ContextFilter().filter(record)
+        payload = json.loads(JsonFormatter().format(record))
+        self.assertEqual(payload["message"], "hello")
+        self.assertEqual(payload["trace_id"], "trace-log-test")
+        self.assertIn("session_id", payload)
+        self.assertEqual(payload["level"], "INFO")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

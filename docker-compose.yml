@@ -1,0 +1,206 @@
+# SmartVoyage 本地 / 单机一键编排
+#
+# 前置：cp .env.example .env 并填写 DASHSCOPE_API_KEY 等密钥
+# 启动：docker compose up -d --build
+# 首次初始化旅游团向量（需要 DASHSCOPE_API_KEY）：
+#   docker compose --profile init run --rm rag-init
+# 访问：http://127.0.0.1:8080
+#
+# 说明：mysql 首次启动会执行 scripts/sql/create_all_tables.sql（包含 DROP DATABASE）。
+
+x-app-env: &app-env
+  APP_ENV: production
+  BIND_HOST: 0.0.0.0
+  MYSQL_HOST: mysql
+  MYSQL_PORT: "3306"
+  MYSQL_USER: root
+  MYSQL_PASSWORD: ${MYSQL_PASSWORD:-smartvoyage}
+  MYSQL_DATABASE: ${MYSQL_DATABASE:-travel_rag}
+  MILVUS_HOST: milvus
+  MILVUS_PORT: "19530"
+  DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+  LLM_BASE_URL: ${LLM_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
+  LLM_MODEL: ${LLM_MODEL:-qwen-plus}
+  QWEATHER_API_KEY: ${QWEATHER_API_KEY:-}
+  QWEATHER_API_HOST: ${QWEATHER_API_HOST:-}
+  QWEATHER_BASE_URL: ${QWEATHER_BASE_URL:-}
+  TOUR_RETRIEVAL_MODE: ${TOUR_RETRIEVAL_MODE:-hybrid_rerank}
+  SMARTVOYAGE_API_KEY: ${SMARTVOYAGE_API_KEY:-}
+  LOG_JSON: "true"
+
+x-app-build: &app-build
+  build:
+    context: .
+    dockerfile: Dockerfile
+  restart: unless-stopped
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-smartvoyage}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-travel_rag}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./scripts/sql/create_all_tables.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.5
+    restart: unless-stopped
+    environment:
+      ETCD_AUTO_COMPACTION_MODE: revision
+      ETCD_AUTO_COMPACTION_RETENTION: "1000"
+      ETCD_QUOTA_BACKEND_BYTES: "4294967296"
+      ETCD_SNAPSHOT_COUNT: "50000"
+    command: etcd -advertise-client-urls=http://127.0.0.1:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
+    volumes:
+      - etcd_data:/etcd
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:RELEASE.2023-03-20T20-16-18Z
+    restart: unless-stopped
+    environment:
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+    command: minio server /minio_data --console-address ":9001"
+    volumes:
+      - minio_data:/minio_data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  milvus:
+    image: milvusdb/milvus:v2.4.15
+    restart: unless-stopped
+    command: ["milvus", "run", "standalone"]
+    security_opt:
+      - seccomp:unconfined
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
+    ports:
+      - "19530:19530"
+      - "9091:9091"
+    volumes:
+      - milvus_data:/var/lib/milvus
+    depends_on:
+      etcd:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  mcp-ticket:
+    <<: *app-build
+    command: ["python", "-m", "agents.mcp_ticket"]
+    environment:
+      <<: *app-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  mcp-weather:
+    <<: *app-build
+    command: ["python", "-m", "agents.mcp_weather"]
+    environment:
+      <<: *app-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  mcp-trip:
+    <<: *app-build
+    command: ["python", "-m", "agents.mcp_trip"]
+    environment:
+      <<: *app-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      milvus:
+        condition: service_healthy
+
+  a2a-weather:
+    <<: *app-build
+    command: ["python", "-m", "agents.a2a_weather"]
+    environment:
+      <<: *app-env
+      MCP_WEATHER_URL: http://mcp-weather:8002
+    depends_on:
+      - mcp-weather
+
+  a2a-ticket:
+    <<: *app-build
+    command: ["python", "-m", "agents.a2a_ticket"]
+    environment:
+      <<: *app-env
+      MCP_TICKET_URL: http://mcp-ticket:8001
+    depends_on:
+      - mcp-ticket
+
+  a2a-trip:
+    <<: *app-build
+    command: ["python", "-m", "agents.a2a_trip"]
+    environment:
+      <<: *app-env
+      MCP_TRIP_URL: http://mcp-trip:8003
+    depends_on:
+      - mcp-trip
+
+  api:
+    <<: *app-build
+    command: ["python", "-m", "app.api"]
+    environment:
+      <<: *app-env
+      APP_HOST: 0.0.0.0
+      APP_PORT: "8080"
+      A2A_WEATHER_URL: http://a2a-weather:5005
+      A2A_TICKET_URL: http://a2a-ticket:5006
+      A2A_TRIP_URL: http://a2a-trip:5007
+    ports:
+      - "8080:8080"
+    depends_on:
+      - a2a-weather
+      - a2a-ticket
+      - a2a-trip
+      - mysql
+      - milvus
+
+  # 一次性任务：初始化 61 条旅游团向量（需设置 DASHSCOPE_API_KEY）
+  rag-init:
+    <<: *app-build
+    profiles: ["init"]
+    command: ["python", "-m", "scripts.sql.init_tour_group_rag"]
+    environment:
+      <<: *app-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      milvus:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  mysql_data:
+  etcd_data:
+  minio_data:
+  milvus_data:

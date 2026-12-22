@@ -73,8 +73,11 @@ WHERE id = %s AND remaining_seats >= %s;
 ### 2.3 幂等
 
 - `orders.idempotency_key` 有唯一索引；
-- 相同幂等键的重复请求直接返回已有订单，不再扣库存；
+- 相同幂等键、相同参数、相同用户：重复请求直接返回已有订单，不再扣库存；
 - 并发重复提交时，后到的事务在唯一索引上等待，冲突后回滚并返回已创建订单；
+- **参数冲突**：同一幂等键但 `biz_type / quantity / payload / user_id` 不同，返回
+  `IDEMPOTENCY_CONFLICT`，不会把别人的订单返回给当前请求；
+- 未显式传 `user_id` 时使用当前会话 ID（`X-Session-ID` 经 A2A → MCP 传播），实现会话级订单隔离；
 - 幂等键由调用方提供；MCP 工具参数 `idempotency_key` 为可选。
 
 ### 2.4 超时取消
@@ -82,18 +85,41 @@ WHERE id = %s AND remaining_seats >= %s;
 - 创建订单时写入 `expires_at`（默认 15 分钟，`config.order_timeout_minutes`）；
 - MCP 启动时运行守护线程，每 30 秒调用一次 `expire_overdue()`；
 - 扫描和关闭都在事务内完成，条件更新保证多进程重复扫描不会重复释放库存；
-- 用户支付或查询订单时也会先检查本单是否超时。
+- 用户支付或查询订单时也会先检查本单是否超时；
+- `expire_overdue` / `pay_order` / `cancel_order` / `refund_order` 都在事务里
+  `SELECT ... FOR UPDATE` 后再校验状态，多线程/多进程并发时只会发生一次终态流转、库存只释放一次。
+
+### 2.4.1 审计事件
+
+新增 `order_events` 表，在订单变更的同一事务内写入：
+
+| action | from → to | detail |
+| --- | --- | --- |
+| `CREATE` | ∅ → CREATED | quantity / total_amount / 是否使用幂等键 |
+| `PAY` | CREATED → PAID | payment_ref |
+| `CANCEL` | CREATED → CANCELLED | reason |
+| `REFUND` | PAID → REFUNDED | reason |
+| `EXPIRE` | CREATED → CANCELLED | reason=TIMEOUT |
+
+`query_order` 会返回 `events`（按时间正序），MCP 工具 JSON 中同样包含。
+
+### 2.4.2 旅游团团期校验
+
+`order_tour_group` 传入 `date` 时，会检查该团名在 `domain/rag/tour_catalog.py` 的
+`departure_dates` 中是否存在该日期；不匹配返回 `VALIDATION_ERROR` 并列出可选团期。
 
 ### 2.5 数据库
 
 新增两张表（非破坏性升级）：
 
-- `scripts/sql/add_orders_and_inventory.sql`
+- `scripts/sql/add_orders_and_inventory.sql`（含 `order_events`）
 - `scripts/sql/migrate_orders.py`
-- `scripts/sql/init_tour_group_inventory.py`
+- `scripts/sql/migrate_order_events.py`
+- `scripts/sql/init_tour_group_inventory.py`（61 条旅游团）
 
 ```bat
 .venv\Scripts\python.exe -m scripts.sql.migrate_orders
+.venv\Scripts\python.exe -m scripts.sql.migrate_order_events
 .venv\Scripts\python.exe -m scripts.sql.init_tour_group_inventory
 ```
 
@@ -116,6 +142,12 @@ WHERE id = %s AND remaining_seats >= %s;
 | --- | --- |
 | 相同幂等键重复下单 | 只扣 1 次库存，返回同一订单号 |
 | 20 并发相同幂等键 | 只生成 1 个订单，扣 1 次库存 |
+| 同键不同数量 / 不同用户 | `IDEMPOTENCY_CONFLICT`，库存不变 |
+| 并发同键两种参数（1/2 各 5 个） | 只有一种参数成功，只生成 1 单 |
+| pay / cancel / expire 并发（超时单） | 最终 CANCELLED，库存只释放一次，关闭事件只有 1 条 |
+| 审计事件 | CREATE → PAY → REFUND 顺序与 detail 正确 |
+| 旅游团错误团期 | `VALIDATION_ERROR`，不创建订单 |
+| 按用户/状态查询订单列表 | 返回当前用户订单，状态过滤生效 |
 | 超时未支付 | `expire_overdue()` → CANCELLED，库存恢复 |
 | 支付后取消 | 拒绝，提示使用退款 |
 | 支付后退款 | REFUNDED，库存恢复 |
@@ -134,16 +166,18 @@ WHERE id = %s AND remaining_seats >= %s;
 票务 MCP（:8001）：
 
 - `order_train` / `order_flight` / `order_concert`：创建订单并锁定库存，返回 CREATED；
-- `pay_order` / `cancel_order` / `refund_order` / `query_order`：状态流转与查询。
+- `pay_order` / `cancel_order` / `refund_order` / `query_order` / `list_orders`：状态流转与查询。
 
 行程 MCP（:8003）：
 
 - `order_car_rental` / `order_tour_group` / `order_insurance`；
-- 同样注册 `pay_order` / `cancel_order` / `refund_order` / `query_order`。
+- 同样注册 `pay_order` / `cancel_order` / `refund_order` / `query_order` / `list_orders`；
+- 另提供真实外部信息工具：`query_exchange_rate`、`query_public_holidays`。
 
 ## 5. 已知边界
 
 - 支付是模拟的，`pay_order` 直接标记 PAID，没有接入真实支付网关；
+- 未能连接数据库时 `order_events` 缺失不会阻塞 `query_order`（返回空事件列表并记录 warning）；
 - `domain/providers/real.py` 目前是占位实现，接入真实 API 时按同样签名补全；
 - 旅游团语义检索仍走 Milvus，报名库存以 MySQL 为准，查询结果会用 MySQL 余位覆盖 Milvus 展示值；
 - 订单状态机覆盖 MySQL 库存资源；真实第三方占座接口需要额外的补偿事务设计。

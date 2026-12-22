@@ -15,6 +15,7 @@
 """
 
 from python_a2a import FastMCP, create_fastapi_app
+import os
 import uvicorn
 
 from app.logging import logger
@@ -125,6 +126,10 @@ class TicketService:
     def query_order(self, order_no: str) -> dict:
         return self.order_service.query_order(order_no)
 
+    @traced_tool("mcp-ticket")
+    def list_orders(self, user_id: str = None, status: str = None, limit: int = 20) -> dict:
+        return self.order_service.list_orders(user_id=user_id, status=status, limit=limit)
+
 
 def create_ticket_mcp_server():
     ticket_mcp = FastMCP(name="TicketTools")
@@ -198,7 +203,7 @@ def create_ticket_mcp_server():
         print("服务器已启动，请访问 http://127.0.0.1:8001/mcp")
         ticket_mcp_server = create_fastapi_app(ticket_mcp)
         install_trace_middleware(ticket_mcp_server)
-        uvicorn.run(ticket_mcp_server, host="0.0.0.0", port=8001)
+        uvicorn.run(ticket_mcp_server, host=os.getenv("BIND_HOST", "0.0.0.0"), port=int(os.getenv("MCP_TICKET_PORT", "8001")))
     except Exception as e:
         print(f"服务器启动失败: {e}")
 

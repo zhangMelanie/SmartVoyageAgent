@@ -27,6 +27,10 @@ def order_result_to_json(result: dict) -> str:
         payload["replayed"] = True
     if result.get("order"):
         payload["order"] = result["order"]
+    if result.get("orders") is not None:
+        payload["orders"] = result["orders"]
+    if result.get("events"):
+        payload["events"] = result["events"]
     if result.get("available") is not None:
         payload["available"] = result["available"]
     return json.dumps(payload, cls=DateEncoder, ensure_ascii=False)

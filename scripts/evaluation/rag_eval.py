@@ -13,8 +13,16 @@
 - MRR@10：第一个相关结果排名的倒数均值
 - NDCG@5：二值相关性下的归一化折损累计增益
 
-评测集共 50 条，其中 8 条带城市过滤。ground truth 的 ``tour_id``
+评测集分 dev（50 条，含原有基线查询）与 test（38 条，独立改写、
+难负例与预算/天数过滤约束）两部分，共 88 条。ground truth 的 ``tour_id``
 来自 ``domain/rag/tour_catalog.py``，修改语料后需要同步检查评测集。
+
+评测集条目字段：
+- ``query``：查询文本
+- ``expected``：相关团号列表
+- ``split``：dev / test（旧条目缺省为 dev）
+- ``city`` / ``max_price`` / ``min_days`` / ``max_days``：结构化过滤条件
+- ``avoid``：难负例（不希望出现在 Top5 的干扰团号），用于计算 avoid_rate
 
 用法（项目根目录）::
 
@@ -39,8 +47,9 @@ sys.path.insert(0, ROOT)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-from app.config import Config  # noqa: E402
+from app.settings import Config  # noqa: E402
 from domain.rag.metrics import mrr_at_k, ndcg_at_k, recall_at_k  # noqa: E402
+from domain.rag.tour_catalog import TOUR_GROUPS  # noqa: E402
 from infra.observability import bind_trace_id, new_trace_id  # noqa: E402
 from domain.rag.retrieval import (  # noqa: E402
     get_bm25_index,
@@ -120,14 +129,99 @@ EVAL_SET = [
     {"query": "想爬华山，住古城", "expected": ["XA002"]},
 
     # 城市过滤 + 预算/天数约束：考验 BM25 之外的语义与精排能力
-    {"query": "北京四天，预算三千五，想玩主题乐园", "city": "北京", "expected": ["BJ002"]},
+    {"query": "北京四天，预算三千五，想玩主题乐园", "city": "北京",
+     "max_price": 3500, "max_days": 4, "expected": ["BJ002"]},
     {"query": "带老人去北京，行程轻松点，不想爬山", "city": "北京", "expected": ["BJ003"]},
-    {"query": "成都周边三天，预算一千左右", "city": "成都", "expected": ["SC003"]},
+    {"query": "成都周边三天，预算一千左右", "city": "成都",
+     "max_price": 1200, "max_days": 3, "expected": ["SC003"]},
     {"query": "西安想爬山，挑战一下", "city": "西安", "expected": ["XA002"]},
-    {"query": "桂林想坐船看山水，三天", "city": "桂林", "expected": ["GL002"]},
-    {"query": "上海想玩五天，预算三千", "city": "上海", "expected": ["SH002"]},
-    {"query": "三亚五天，预算五千以内", "city": "三亚", "expected": ["HN001"]},
+    {"query": "桂林想坐船看山水，三天", "city": "桂林", "max_days": 3, "expected": ["GL002"]},
+    {"query": "上海想玩五天，预算三千", "city": "上海",
+     "max_price": 3000, "max_days": 5, "expected": ["SH002"]},
+    {"query": "三亚五天，预算五千以内", "city": "三亚",
+     "max_price": 5000, "max_days": 5, "expected": ["HN001"]},
     {"query": "西安历史文化古迹", "city": "西安", "expected": ["XA001", "XA002"]},
+
+    # ==================== 测试集（独立改写，不参与调参） ====================
+    # 覆盖新增城市与线路；带 avoid 的条目为难负例（希望干扰项不进 Top5）
+    {"query": "想带孩子去游乐园，但不想去迪士尼", "split": "test",
+     "expected": ["BJ002"], "avoid": ["SH001"], "type": "hard_negative"},
+    {"query": "想冬天看冰雕和雪雕，晚上逛中央大街", "split": "test",
+     "expected": ["HRB001"]},
+    {"query": "想坐游轮看三峡，带父母不想爬山", "split": "test",
+     "expected": ["CQ002"]},
+    {"query": "想看北魏石窟和悬空寺，不去甘肃", "split": "test",
+     "expected": ["DT001"], "avoid": ["DH001"], "type": "hard_negative"},
+    {"query": "想看瀑布，但不想去黄果树", "split": "test",
+     "expected": ["PY001"], "avoid": ["GZ001"], "type": "hard_negative"},
+    {"query": "想在草原骑马住蒙古包", "split": "test",
+     "expected": ["NMG001"], "avoid": ["XJ003"], "type": "hard_negative"},
+    {"query": "想泡温泉，顺便看雾凇漂流", "split": "test",
+     "expected": ["CBS001"], "avoid": ["HRB002"], "type": "hard_negative"},
+    {"query": "想体验苗族长桌宴和千户苗寨", "split": "test",
+     "expected": ["GZ002"]},
+    {"query": "想在海岛看火山岩和五彩滩", "split": "test",
+     "expected": ["BH001"], "avoid": ["HN001"], "type": "hard_negative"},
+    {"query": "想逛清明上河园，看少林功夫", "split": "test",
+     "expected": ["KF001"]},
+    {"query": "想在海边看欧式建筑，喝原浆啤酒", "split": "test",
+     "expected": ["QD001"]},
+    {"query": "想走河西走廊，看七彩丹霞和嘉峪关", "split": "test",
+     "expected": ["DH002"]},
+    {"query": "想去天空之镜拍照，环青海湖骑行", "split": "test",
+     "expected": ["QH001"]},
+    {"query": "想穿汉服逛古城，看龙门石窟", "split": "test",
+     "expected": ["LY001"]},
+    {"query": "想逛平遥古城和乔家大院，看壶口瀑布", "split": "test",
+     "expected": ["PY001"]},
+    {"query": "想带孩子看恐龙，顺便逛苏州园林", "split": "test",
+     "expected": ["SZ002"]},
+    {"query": "想赏樱花，逛武汉大学和黄鹤楼", "split": "test",
+     "expected": ["WH001"]},
+    {"query": "想吃小龙虾，周末去橘子洲", "split": "test",
+     "expected": ["CS001"]},
+    {"query": "想体验簪花围，逛泉州西街", "split": "test",
+     "expected": ["QZ001"]},
+    {"query": "想去看兵马俑，顺便爬华山", "split": "test",
+     "expected": ["XA002"], "avoid": ["XA001"], "type": "hard_negative"},
+    {"query": "想去婺源看油菜花，体验陶艺", "split": "test",
+     "expected": ["WY001"]},
+    {"query": "想从青岛去蓬莱阁看海", "split": "test", "city": "青岛",
+     "expected": ["QD002"]},
+    {"query": "想去西双版纳过泼水节", "split": "test",
+     "expected": ["YN003"]},
+    {"query": "想去长白山看天池，住温泉酒店", "split": "test",
+     "expected": ["CBS001"]},
+
+    # 结构化约束：城市 + 预算 + 天数
+    {"query": "杭州四天，预算两千五，想去西湖和千岛湖", "split": "test",
+     "city": "杭州", "max_price": 2500, "max_days": 4, "expected": ["HZ001"], "type": "filter"},
+    {"query": "厦门三天，预算两千以内，想看海吃小吃", "split": "test",
+     "city": "厦门", "max_price": 2000, "max_days": 3, "expected": ["XM001"], "type": "filter"},
+    {"query": "张家界四天，预算两千五，想看玻璃栈道", "split": "test",
+     "city": "张家界", "max_price": 2500, "max_days": 4, "expected": ["ZJJ001"], "type": "filter"},
+    {"query": "哈尔滨三天，预算两千五，想看冰雕", "split": "test",
+     "city": "哈尔滨", "max_price": 2500, "max_days": 3, "expected": ["HRB001"], "type": "filter"},
+    {"query": "敦煌四天，预算四千，想看莫高窟", "split": "test",
+     "city": "敦煌", "max_price": 4000, "max_days": 4, "expected": ["DH001"], "type": "filter"},
+    {"query": "成都出发，五天，预算三千，想去九寨沟", "split": "test",
+     "city": "成都", "max_price": 3000, "max_days": 5, "expected": ["SC001"], "type": "filter"},
+    {"query": "昆明三天，预算一千五，想看石林", "split": "test",
+     "city": "昆明", "max_price": 1500, "max_days": 3, "expected": ["YN004"], "type": "filter"},
+    {"query": "黄山四天，预算两千五，想看云海和宏村", "split": "test",
+     "city": "黄山", "max_price": 2500, "max_days": 4, "expected": ["HS001"], "type": "filter"},
+    {"query": "南京三天，预算一千五，想去夫子庙", "split": "test",
+     "city": "南京", "max_price": 1600, "max_days": 3, "expected": ["NJ001"], "type": "filter"},
+    {"query": "青岛三天，预算一千八，想喝啤酒看海", "split": "test",
+     "city": "青岛", "max_price": 1800, "max_days": 3, "expected": ["QD001"], "type": "filter"},
+    {"query": "大理四天，预算两千，想环洱海", "split": "test",
+     "city": "大理", "max_price": 2000, "max_days": 4, "expected": ["DL001"], "type": "filter"},
+    {"query": "桂林四天，预算两千，想看梯田", "split": "test",
+     "city": "桂林", "max_price": 2000, "max_days": 4, "expected": ["GL001"], "type": "filter"},
+    {"query": "西安四天，预算两千，想挑战长空栈道", "split": "test",
+     "city": "西安", "max_price": 2000, "max_days": 4, "expected": ["XA002"], "type": "filter"},
+    {"query": "北京两天，预算一千，想体验胡同", "split": "test",
+     "city": "北京", "max_price": 1000, "max_days": 2, "expected": ["BJ003"], "type": "filter"},
 ]
 
 
@@ -173,22 +267,27 @@ class CachedEmbedder:
 def run_one(mode: str, item: dict, embedding: list, limit: int, candidate_limit: int) -> dict:
     """执行一条查询，返回排名与耗时（毫秒，不含 Embedding）。"""
     query = item["query"]
-    city = item.get("city")
+    filters = {
+        "city": item.get("city"),
+        "max_price": item.get("max_price"),
+        "min_days": item.get("min_days"),
+        "max_days": item.get("max_days"),
+    }
 
     started = time.perf_counter()
     if mode == "vector":
-        rows = search_vector_by_embedding(embedding, city=city, limit=limit)
+        rows = search_vector_by_embedding(embedding, limit=limit, **filters)
     elif mode == "bm25":
-        rows = get_bm25_index().search(query, city=city, limit=limit)
+        rows = get_bm25_index().search(query, limit=limit, **filters)
     elif mode == "hybrid":
         rows = search_hybrid(
-            query, city=city, limit=limit,
-            candidate_limit=candidate_limit, embedding=embedding,
+            query, limit=limit, candidate_limit=candidate_limit,
+            embedding=embedding, **filters,
         )
     elif mode == "hybrid_rerank":
         rows = search_hybrid_rerank(
-            query, city=city, limit=limit,
-            candidate_limit=candidate_limit, embedding=embedding,
+            query, limit=limit, candidate_limit=candidate_limit,
+            embedding=embedding, **filters,
         )
     else:
         raise ValueError(f"未知策略：{mode}")
@@ -196,11 +295,50 @@ def run_one(mode: str, item: dict, embedding: list, limit: int, candidate_limit:
 
     return {
         "query": query,
-        "city": city,
+        "split": item.get("split", "dev"),
+        "type": item.get("type", "paraphrase"),
+        "city": filters["city"],
         "expected": item["expected"],
+        "avoid": item.get("avoid", []),
         "ranked": [row["tour_id"] for row in rows],
         "elapsed_ms": round(elapsed_ms, 1),
     }
+
+
+def _summarize(mode: str, records: list) -> dict:
+    total = len(records)
+    if not total:
+        return {"mode": mode, "queries": 0}
+    avoid_records = [r for r in records if r.get("avoid")]
+    return {
+        "mode": mode,
+        "queries": total,
+        "recall@5": round(sum(recall_at_k(r["ranked"], set(r["expected"]), 5) for r in records) / total, 4),
+        "mrr@10": round(sum(mrr_at_k(r["ranked"], set(r["expected"]), 10) for r in records) / total, 4),
+        "ndcg@5": round(sum(ndcg_at_k(r["ranked"], set(r["expected"]), 5) for r in records) / total, 4),
+        "avg_latency_ms": round(sum(r["elapsed_ms"] for r in records) / total, 1),
+        "avoid_rate": (
+            round(sum(1 for r in avoid_records
+                      if not (set(r["ranked"][:5]) & set(r["avoid"]))) / len(avoid_records), 4)
+            if avoid_records else None
+        ),
+    }
+
+
+def _failures(records: list) -> list:
+    return [
+        {
+            "query": r["query"],
+            "split": r.get("split", "dev"),
+            "type": r.get("type"),
+            "city": r["city"],
+            "expected": r["expected"],
+            "avoid": r.get("avoid") or [],
+            "top5": r["ranked"][:5],
+        }
+        for r in records
+        if not (set(r["ranked"][:5]) & set(r["expected"]))
+    ]
 
 
 def evaluate(mode: str, items: list, embeddings: dict, limit: int, candidate_limit: int) -> dict:
@@ -208,54 +346,59 @@ def evaluate(mode: str, items: list, embeddings: dict, limit: int, candidate_lim
     for item in items:
         records.append(run_one(mode, item, embeddings.get(item["query"]), limit, candidate_limit))
 
-    total = len(records)
-    summary = {
-        "mode": mode,
-        "queries": total,
-        "recall@5": round(sum(recall_at_k(r["ranked"], set(r["expected"]), 5) for r in records) / total, 4),
-        "mrr@10": round(sum(mrr_at_k(r["ranked"], set(r["expected"]), 10) for r in records) / total, 4),
-        "ndcg@5": round(sum(ndcg_at_k(r["ranked"], set(r["expected"]), 5) for r in records) / total, 4),
-        "avg_latency_ms": round(sum(r["elapsed_ms"] for r in records) / total, 1),
+    splits = {}
+    for split in ("dev", "test"):
+        split_records = [r for r in records if r.get("split", "dev") == split]
+        if split_records:
+            splits[split] = {
+                "summary": _summarize(mode, split_records),
+                "failures": _failures(split_records),
+            }
+    return {
+        "summary": _summarize(mode, records),
+        "failures": _failures(records),
+        "splits": splits,
+        "records": records,
     }
-    failures = [
-        {
-            "query": r["query"],
-            "city": r["city"],
-            "expected": r["expected"],
-            "top5": r["ranked"][:5],
-        }
-        for r in records
-        if not (set(r["ranked"][:5]) & set(r["expected"]))
-    ]
-    return {"summary": summary, "failures": failures, "records": records}
 
 
 # ==================== 报告 ====================
 
-def print_report(results: dict, limit: int):
+def print_report(results: dict, limit: int, eval_size: int = None):
     print("\n" + "=" * 74)
     print(" SmartVoyage 旅游团 RAG 评测")
-    print(f" 查询数：{len(EVAL_SET)}    指标截断：Recall@{limit} / NDCG@{limit} / MRR@10")
+    print(f" 查询数：{eval_size if eval_size is not None else len(EVAL_SET)}    指标截断：Recall@{limit} / NDCG@{limit} / MRR@10")
     print("=" * 74)
 
-    header = f"| {'策略':<14} | {'Recall@5':>9} | {'MRR@10':>8} | {'NDCG@5':>8} | {'平均耗时(ms)':>12} |"
+    header = f"| {'策略':<14} | {'Recall@5':>9} | {'MRR@10':>8} | {'NDCG@5':>8} | {'平均耗时(ms)':>12} | {'Avoid↓':>7} |"
     print(header)
-    print("|" + "-" * 16 + "|" + "-" * 11 + "|" + "-" * 10 + "|" + "-" * 10 + "|" + "-" * 14 + "|")
+    print("|" + "-" * 16 + "|" + "-" * 11 + "|" + "-" * 10 + "|" + "-" * 10 + "|" + "-" * 14 + "|" + "-" * 9 + "|")
     for mode in results:
         s = results[mode]["summary"]
+        avoid = "  -  " if s.get("avoid_rate") is None else f"{s['avoid_rate']:.4f}"
         print(f"| {mode:<14} | {s['recall@5']:>9.4f} | {s['mrr@10']:>8.4f} | "
-              f"{s['ndcg@5']:>8.4f} | {s['avg_latency_ms']:>12.1f} |")
+              f"{s['ndcg@5']:>8.4f} | {s['avg_latency_ms']:>12.1f} | {avoid:>7} |")
+
+    print("\n分数据集指标（dev 为原有 50 条；test 为独立改写 / 难负例 / 过滤约束）：")
+    for mode, data in results.items():
+        for split, split_data in data.get("splits", {}).items():
+            s = split_data["summary"]
+            avoid = "  -  " if s.get("avoid_rate") is None else f"{s['avoid_rate']:.4f}"
+            print(f"  {mode:<14} {split:<4} n={s['queries']:<3} "
+                  f"Recall@5={s['recall@5']:.4f} MRR@10={s['mrr@10']:.4f} "
+                  f"NDCG@5={s['ndcg@5']:.4f} avoid_rate={avoid}")
 
     for mode, data in results.items():
         failures = data["failures"]
         print(f"\n[{mode}] 未命中 {len(failures)} 条")
-        for item in failures[:10]:
+        for item in failures[:12]:
             city = f" city={item['city']}" if item["city"] else ""
-            print(f"  - {item['query']}{city}")
+            avoid = f" avoid={item['avoid']}" if item.get("avoid") else ""
+            print(f"  - [{item.get('split', 'dev')}] {item['query']}{city}{avoid}")
             print(f"    期望 {item['expected']}，实际 Top5 {item['top5']}")
 
 
-def save_report(results: dict) -> str:
+def save_report(results: dict, eval_size: int = None) -> str:
     os.makedirs(RESULTS_DIR, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     path = os.path.join(RESULTS_DIR, f"rag_eval_{stamp}.json")
@@ -263,7 +406,8 @@ def save_report(results: dict) -> str:
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "embedding_model": conf.embedding_model,
         "rerank_model": conf.rerank_model,
-        "eval_size": len(EVAL_SET),
+        "corpus_size": len(TOUR_GROUPS),
+        "eval_size": eval_size if eval_size is not None else len(EVAL_SET),
         "results": results,
     }
     with open(path, "w", encoding="utf-8") as fh:
@@ -281,6 +425,8 @@ def main() -> int:
     parser.add_argument("--candidate-limit", type=int, default=20,
                         help="混合检索召回数 / rerank 候选数，默认 20")
     parser.add_argument("--no-cache", action="store_true", help="跳过 Embedding 本地缓存")
+    parser.add_argument("--split", default="all", choices=["all", "dev", "test"],
+                        help="只评测指定数据集（默认 all）")
     args = parser.parse_args()
 
     modes = [mode.strip() for mode in args.modes.split(",") if mode.strip()]
@@ -288,29 +434,34 @@ def main() -> int:
     if unknown:
         parser.error(f"未知策略：{unknown}，可选 {ALL_MODES}")
 
+    items = [item for item in EVAL_SET
+             if args.split == "all" or item.get("split", "dev") == args.split]
+    if not items:
+        parser.error(f"数据集 {args.split} 为空")
+
     trace_id = bind_trace_id(new_trace_id())
-    print(f"评测 trace_id: {trace_id}")
+    print(f"评测 trace_id: {trace_id}  语料 {len(TOUR_GROUPS)} 条  查询 {len(items)} 条")
 
     embeddings = {}
     if any(mode != "bm25" for mode in modes):
-        print(f"正在准备 {len(EVAL_SET)} 条查询的向量（缓存：{'关闭' if args.no_cache else '开启'}）...")
+        print(f"正在准备 {len(items)} 条查询的向量（缓存：{'关闭' if args.no_cache else '开启'}）...")
         embedder = CachedEmbedder(enabled=not args.no_cache)
-        for index, item in enumerate(EVAL_SET, start=1):
+        for index, item in enumerate(items, start=1):
             embeddings[item["query"]] = embedder.embed(item["query"])
-            if index % 10 == 0 or index == len(EVAL_SET):
-                print(f"  {index}/{len(EVAL_SET)}")
+            if index % 10 == 0 or index == len(items):
+                print(f"  {index}/{len(items)}")
         print(f"本次实际调用 Embedding API：{embedder.calls} 次")
 
     results = {}
     for mode in modes:
         print(f"\n正在评测：{mode}")
         results[mode] = evaluate(
-            mode, EVAL_SET, embeddings,
+            mode, items, embeddings,
             limit=args.limit, candidate_limit=args.candidate_limit,
         )
 
-    print_report(results, args.limit)
-    path = save_report(results)
+    print_report(results, args.limit, eval_size=len(items))
+    path = save_report(results, eval_size=len(items))
     print(f"\n详细结果已写入：{path}")
     return 0
 

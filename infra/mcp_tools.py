@@ -25,6 +25,7 @@ from langchain_core.tools import StructuredTool
 from pydantic import Field, create_model
 
 from infra.observability import bind_trace_id, get_current_span_id, get_trace_id, trace_span
+from infra.request_context import bind_session_id, get_session_id
 
 
 # MCP JSON Schema 类型 -> Python 类型
@@ -98,18 +99,23 @@ def _make_langchain_tool(mcp_url: str, tool_info: Dict[str, Any]) -> StructuredT
     # LangChain 可能在别的线程执行工具，不能只依赖 contextvars。
     trace_id = get_trace_id()
     parent_span_id = get_current_span_id()
+    session_id = get_session_id()
 
     def _run(**kwargs) -> str:
         # 可选参数为 None 时不发送，避免服务端把 None 当成有效值
         payload = {key: value for key, value in kwargs.items() if value is not None}
         if trace_id:
             bind_trace_id(trace_id, parent_span_id)
+        if session_id:
+            bind_session_id(session_id)
         with trace_span(f"mcp.client.{name}", component="mcp-client",
                         kind="mcp_client",
                         attributes={"tool": name, "url": endpoint}) as span:
             headers = {"X-Parent-Span-ID": span.span_id}
             if trace_id:
                 headers["X-Trace-ID"] = trace_id
+            if session_id:
+                headers["X-Session-ID"] = session_id
             try:
                 response = requests.post(endpoint, json=payload, headers=headers, timeout=120)
                 span.set_attribute("http_status", response.status_code)

@@ -122,6 +122,31 @@
             background: #4f9b7d;
             box-shadow: 0 0 0 3px rgba(79, 155, 125, 0.14);
         }
+        .status-pill .dot.warn {
+            background: #c7a46a;
+            box-shadow: 0 0 0 3px rgba(199, 164, 106, 0.18);
+        }
+        .status-pill .dot.danger {
+            background: #b4553f;
+            box-shadow: 0 0 0 3px rgba(180, 85, 63, 0.16);
+        }
+        .new-chat-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 40px;
+            padding: 0 15px;
+            border-radius: 999px;
+            border: 1px solid var(--accent);
+            background: var(--accent);
+            color: #fff;
+            font-size: 12.5px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+        .new-chat-btn:hover { background: var(--accent-dark); transform: translateY(-1px); }
+        .new-chat-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
         .icon-btn {
             width: 40px;
             height: 40px;
@@ -683,6 +708,166 @@
             text-align: center;
         }
 
+        /* ==================== Sessions ==================== */
+        .session-list { display: flex; flex-direction: column; gap: 9px; }
+        .session-item {
+            position: relative;
+            padding: 12px 13px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--surface-strong);
+            cursor: pointer;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+        }
+        .session-item:hover { border-color: #d3c7b5; box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+        .session-item.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(47, 107, 94, 0.09);
+        }
+        .session-title {
+            margin: 0;
+            padding-right: 28px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .session-preview {
+            margin: 5px 0 0;
+            font-size: 11.5px;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .session-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 7px;
+            font-size: 10px;
+            color: #9a9f99;
+        }
+        .session-delete {
+            position: absolute;
+            top: 7px;
+            right: 7px;
+            width: 26px;
+            height: 26px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--muted);
+            cursor: pointer;
+            line-height: 1;
+            opacity: 0.45;
+            transition: opacity 0.2s ease, background 0.2s ease, color 0.2s ease;
+        }
+        .session-item:hover .session-delete { opacity: 1; }
+        .session-delete:hover { background: #fbf1ee; color: var(--danger); }
+
+        /* ==================== Message meta / trace ==================== */
+        .msg-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            padding-left: 4px;
+            font-size: 10.5px;
+            color: var(--muted);
+        }
+        .msg-meta .meta-sep { color: #c5bfb3; }
+        .trace-link {
+            border: none;
+            background: transparent;
+            padding: 0;
+            color: var(--accent);
+            font-size: 10.5px;
+            cursor: pointer;
+            text-decoration: underline dotted;
+            text-underline-offset: 2px;
+        }
+        .trace-link:hover { color: var(--accent-dark); }
+
+        .trace-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 75;
+            background: rgba(31, 42, 39, 0.24);
+            backdrop-filter: blur(2px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+        }
+        .trace-overlay.show { opacity: 1; pointer-events: auto; }
+        .trace-drawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            z-index: 80;
+            width: min(560px, 96vw);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--surface-strong);
+            border-left: 1px solid var(--line);
+            box-shadow: -20px 0 60px rgba(31, 42, 39, 0.16);
+            transform: translateX(105%);
+            transition: transform 0.28s ease;
+        }
+        .trace-drawer.open { transform: translateX(0); }
+        .trace-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 20px 20px 14px;
+            border-bottom: 1px solid var(--line);
+        }
+        .trace-head h2 {
+            margin: 0;
+            font-family: var(--font-serif);
+            font-size: 19px;
+            font-weight: 600;
+        }
+        .trace-sub { margin-top: 5px; font-size: 11px; color: var(--muted); word-break: break-all; }
+        .trace-body { flex: 1; overflow-y: auto; padding: 16px 20px 24px; }
+        .trace-summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .trace-chip {
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: #f5f1e8;
+            color: var(--ink-soft);
+            font-size: 11px;
+        }
+        .trace-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 4px 12px;
+            padding: 9px 10px;
+            border-left: 2px solid #dfe8e3;
+            border-radius: 0 9px 9px 0;
+            margin-bottom: 5px;
+            background: #fcfbf8;
+        }
+        .trace-row.error { border-left-color: #d9a595; background: #fdf5f2; }
+        .trace-op { font-size: 12px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+        .trace-comp { font-size: 10px; color: var(--muted); margin-top: 2px; }
+        .trace-duration { font-size: 11.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .trace-detail {
+            grid-column: 1 / -1;
+            font-size: 10.5px;
+            color: var(--muted);
+            overflow-wrap: anywhere;
+        }
+        .trace-detail.error { color: var(--danger); }
+
         /* ==================== Footer / Toast ==================== */
         .footer {
             flex: 0 0 auto;
@@ -789,10 +974,16 @@
             </div>
         </div>
         <div class="topbar-right">
-            <div class="status-pill" aria-live="polite">
-                <span class="dot"></span>
-                <span id="agentStatus">A2A · MCP · RAG</span>
+            <div class="status-pill" id="healthPill" aria-live="polite" title="正在检查服务状态">
+                <span class="dot" id="healthDot"></span>
+                <span id="agentStatus">正在检测服务…</span>
             </div>
+            <button class="new-chat-btn" id="newChatBtn" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M12 5v14M5 12h14"></path>
+                </svg>
+                <span>新对话</span>
+            </button>
             <button class="icon-btn mobile-only" id="sidebarToggle" type="button" aria-label="打开侧边栏">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                     <path d="M4 7h16M4 12h16M4 17h16"></path>
@@ -836,6 +1027,7 @@
             <div class="sidebar-head">
                 <div class="tabs" role="tablist">
                     <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="agents">协作网络</button>
+                    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="sessions">对话</button>
                     <button class="tab" type="button" role="tab" aria-selected="false" data-tab="memory">记忆与偏好</button>
                 </div>
                 <button class="icon-btn mobile-only" id="sidebarClose" type="button" aria-label="关闭侧边栏">
@@ -852,6 +1044,19 @@
                     </div>
                     <div class="agent-list" id="agentCards">
                         <div class="empty-state">正在同步 Agent 状态…</div>
+                    </div>
+                </section>
+
+                <section class="tab-panel" id="panel-sessions">
+                    <div class="panel-heading row">
+                        <div>
+                            <h2>对话记录</h2>
+                            <p>每个对话独立保存上下文与偏好，刷新后可恢复，也可以随时切换或删除。</p>
+                        </div>
+                        <button class="text-btn" type="button" onclick="createSession()">＋ 新建</button>
+                    </div>
+                    <div class="session-list" id="sessionList">
+                        <div class="empty-state">正在读取会话…</div>
                     </div>
                 </section>
 
@@ -882,21 +1087,63 @@
 <div class="overlay" id="overlay"></div>
 <div class="toast" id="toast" role="status"></div>
 
+<div class="trace-overlay" id="traceOverlay"></div>
+<aside class="trace-drawer" id="traceDrawer" aria-label="调用链">
+    <div class="trace-head">
+        <div>
+            <h2>调用链</h2>
+            <div class="trace-sub" id="traceIdLabel"></div>
+        </div>
+        <button class="icon-btn" id="traceClose" type="button" aria-label="关闭调用链">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M6 6l12 12M18 6L6 18"></path>
+            </svg>
+        </button>
+    </div>
+    <div class="trace-body" id="traceBody"></div>
+</aside>
+
 <script>
     const chatMessages = document.getElementById('chatMessages');
     const chatInput = document.getElementById('chatInput');
     const sendBtn = document.getElementById('sendBtn');
     const chatForm = document.getElementById('chatForm');
     const appShell = document.getElementById('appShell');
+    const sessionList = document.getElementById('sessionList');
+    const newChatBtn = document.getElementById('newChatBtn');
+    const healthDot = document.getElementById('healthDot');
+    const healthPill = document.getElementById('healthPill');
+    const statusLabel = document.getElementById('agentStatus');
+    const traceDrawer = document.getElementById('traceDrawer');
+    const traceOverlay = document.getElementById('traceOverlay');
+    const traceBody = document.getElementById('traceBody');
+    const traceIdLabel = document.getElementById('traceIdLabel');
     const welcomeMarkup = document.getElementById('welcome') ? document.getElementById('welcome').outerHTML : '';
     let sending = false;
     let toastTimer = null;
+    let currentSessionId = localStorage.getItem('smartvoyage_session_id') || '';
 
     const AGENT_LABELS = {
         WeatherQueryAssistant: '天气助手',
         TicketAssistant: '票务助手',
         TripAssistant: '行程助手'
     };
+
+    // ==================== 请求辅助 ====================
+
+    function apiHeaders(extra = {}) {
+        const headers = { ...extra };
+        if (currentSessionId) headers['X-Session-ID'] = currentSessionId;
+        const key = localStorage.getItem('smartvoyage_api_key');
+        if (key) headers['X-API-Key'] = key;
+        return headers;
+    }
+
+    function setCurrentSession(sid) {
+        currentSessionId = sid || '';
+        if (currentSessionId) localStorage.setItem('smartvoyage_session_id', currentSessionId);
+        else localStorage.removeItem('smartvoyage_session_id');
+    }
 
     // ==================== 侧边栏 / 标签页 ====================
 
@@ -922,7 +1169,7 @@
     document.getElementById('sidebarClose').addEventListener('click', closeSidebar);
     document.getElementById('overlay').addEventListener('click', closeSidebar);
     window.addEventListener('keydown', event => {
-        if (event.key === 'Escape') closeSidebar();
+        if (event.key === 'Escape') { closeSidebar(); closeTrace(); }
     });
 
     // ==================== 基础工具 ====================
@@ -1052,6 +1299,10 @@
         if (welcome) welcome.classList.add('hidden');
     }
 
+    function resetChatToWelcome() {
+        chatMessages.innerHTML = welcomeMarkup;
+    }
+
     function createMessage(role, content = '', isError = false) {
         hideWelcome();
         const row = document.createElement('div');
@@ -1082,7 +1333,7 @@
         row.appendChild(contentEl);
         chatMessages.appendChild(row);
         scrollToBottom();
-        return { row, bubble, actions };
+        return { row, bubble, actions, contentEl };
     }
 
     function addMessage(role, content, isError = false) {
@@ -1100,6 +1351,33 @@
         return item;
     }
 
+    function attachTimestamp(item, timestamp) {
+        if (!item || !item.contentEl || !timestamp) return;
+        const meta = document.createElement('div');
+        meta.className = 'msg-meta';
+        meta.innerHTML = `<span>${escapeHtml(timestamp)}</span>`;
+        item.contentEl.appendChild(meta);
+    }
+
+    function attachMessageMeta(item, meta) {
+        if (!item || !item.contentEl) return;
+        const parts = [];
+        if (meta.elapsedMs != null) {
+            parts.push(`<span>${(Number(meta.elapsedMs) / 1000).toFixed(2)}s</span>`);
+        }
+        if (meta.traceId) {
+            parts.push('<span class="meta-sep">·</span>');
+            parts.push(`<span title="${escapeHtml(meta.traceId)}">trace ${escapeHtml(String(meta.traceId).slice(0, 8))}</span>`);
+            parts.push('<span class="meta-sep">·</span>');
+            parts.push(`<button class="trace-link" type="button" data-trace="${escapeHtml(meta.traceId)}">查看调用链</button>`);
+        }
+        if (!parts.length) return;
+        const metaEl = document.createElement('div');
+        metaEl.className = 'msg-meta';
+        metaEl.innerHTML = parts.join(' ');
+        item.contentEl.appendChild(metaEl);
+    }
+
     function showTyping() {
         const item = createMessage('assistant');
         item.row.id = 'typingIndicator';
@@ -1113,14 +1391,226 @@
         if (indicator) indicator.remove();
     }
 
+    // ==================== 调用链抽屉 ====================
+
+    function closeTrace() {
+        traceDrawer.classList.remove('open');
+        traceOverlay.classList.remove('show');
+    }
+
+    document.getElementById('traceClose').addEventListener('click', closeTrace);
+    traceOverlay.addEventListener('click', closeTrace);
+
+    function renderTrace(spans) {
+        const byId = new Map(spans.map(span => [span.span_id, span]));
+        const depthOf = span => {
+            let depth = 0;
+            let parent = span.parent_span_id;
+            const seen = new Set();
+            while (parent && byId.has(parent) && !seen.has(parent) && depth < 12) {
+                seen.add(parent);
+                depth += 1;
+                parent = byId.get(parent).parent_span_id;
+            }
+            return depth;
+        };
+        const sorted = [...spans].sort((a, b) => String(a.start_time || '').localeCompare(String(b.start_time || '')));
+        const starts = sorted.map(s => Date.parse(s.start_time)).filter(Number.isFinite);
+        const ends = sorted.map(s => Date.parse(s.end_time)).filter(Number.isFinite);
+        const wallMs = starts.length && ends.length ? Math.max(...ends) - Math.min(...starts) : 0;
+        const tokens = sorted.reduce((sum, s) => sum + Number((s.attributes || {}).total_tokens || 0), 0);
+        const errors = sorted.filter(s => s.status === 'error').length;
+        const summary = [
+            `<span class="trace-chip">${sorted.length} spans</span>`,
+            `<span class="trace-chip">总耗时 ${wallMs.toFixed(0)} ms</span>`,
+            tokens ? `<span class="trace-chip">${tokens} tokens</span>` : '',
+            errors ? `<span class="trace-chip">${errors} 个错误</span>` : ''
+        ].join('');
+        const rows = sorted.map(span => {
+            const attrs = span.attributes || {};
+            const depth = depthOf(span);
+            const detail = [];
+            if (attrs.model) detail.push(`model=${attrs.model}`);
+            if (attrs.tool) detail.push(`tool=${attrs.tool}`);
+            if (attrs.prompt_tokens || attrs.completion_tokens) {
+                detail.push(`tokens=${attrs.prompt_tokens || 0}/${attrs.completion_tokens || 0}`);
+            }
+            if (attrs.city) detail.push(`city=${attrs.city}`);
+            if (attrs.http_status) detail.push(`http=${attrs.http_status}`);
+            if (span.error) detail.push(span.error);
+            const duration = span.duration_ms != null ? `${Number(span.duration_ms).toFixed(1)} ms` : '-';
+            return `
+                <div class="trace-row${span.status === 'error' ? ' error' : ''}" style="margin-left:${depth * 14}px">
+                    <div>
+                        <div class="trace-op">${escapeHtml(span.operation || '')}</div>
+                        <div class="trace-comp">${escapeHtml(span.component || '')} · ${escapeHtml(span.kind || '')}</div>
+                    </div>
+                    <div class="trace-duration">${escapeHtml(duration)}</div>
+                    ${detail.length ? `<div class="trace-detail${span.status === 'error' ? ' error' : ''}">${escapeHtml(detail.join(' · '))}</div>` : ''}
+                </div>`;
+        }).join('');
+        traceBody.innerHTML = `<div class="trace-summary">${summary}</div>${rows}`;
+    }
+
+    async function openTrace(traceId) {
+        if (!traceId) return;
+        traceIdLabel.textContent = traceId;
+        traceBody.innerHTML = '<div class="empty-state">正在读取调用链…</div>';
+        traceDrawer.classList.add('open');
+        traceOverlay.classList.add('show');
+        try {
+            const response = await fetch(`/api/traces/${encodeURIComponent(traceId)}`, { headers: apiHeaders() });
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.detail || payload.message || `HTTP ${response.status}`);
+            const spans = (payload.data && payload.data.spans) || [];
+            if (!spans.length) {
+                traceBody.innerHTML = '<div class="empty-state">没有找到该 trace 的 span。</div>';
+                return;
+            }
+            renderTrace(spans);
+        } catch (error) {
+            traceBody.innerHTML = `<div class="empty-state">读取调用链失败：${escapeHtml(error.message || '')}</div>`;
+        }
+    }
+
+    // ==================== 会话管理 ====================
+
+    function applySessionPayload(data, fallbackSid) {
+        const sid = (data && data.session && data.session.session_id) || fallbackSid;
+        setCurrentSession(sid);
+        resetChatToWelcome();
+        const messages = Array.isArray(data && data.messages) ? data.messages : [];
+        if (messages.length) {
+            hideWelcome();
+            messages.forEach(msg => {
+                const item = addMessage(msg.role === 'user' ? 'user' : 'assistant', msg.content || '');
+                if (msg.timestamp) attachTimestamp(item, msg.timestamp);
+            });
+            scrollToBottom();
+        }
+    }
+
+    async function createSession(silent = false) {
+        if (sending) return;
+        try {
+            const response = await fetch('/api/sessions', {
+                method: 'POST',
+                headers: apiHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify({})
+            });
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.detail || `HTTP ${response.status}`);
+            setCurrentSession(payload.data.session_id);
+            resetChatToWelcome();
+            await Promise.all([loadSessions(), loadMemory()]);
+            if (!silent) {
+                showToast('已开始新对话');
+                chatInput.focus();
+            }
+        } catch (error) {
+            showToast('新建对话失败，请确认服务已启动');
+        }
+    }
+
+    async function loadSession(sid) {
+        if (!sid || sending) return;
+        try {
+            const response = await fetch(`/api/sessions/${encodeURIComponent(sid)}`, { headers: apiHeaders() });
+            if (response.status === 404) {
+                if (sid === currentSessionId) await createSession(true);
+                else showToast('该会话已不存在');
+                return;
+            }
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.detail || `HTTP ${response.status}`);
+            const data = payload.data || {};
+            applySessionPayload(data, sid);
+            await Promise.all([loadSessions(), loadMemory()]);
+        } catch (error) {
+            showToast('加载对话失败，请稍后重试');
+        }
+    }
+
+    async function loadSessions() {
+        try {
+            const response = await fetch('/api/sessions', { headers: apiHeaders() });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const payload = await response.json();
+            const sessions = Array.isArray(payload.data) ? payload.data : [];
+            if (!sessions.length) {
+                sessionList.innerHTML = '<div class="empty-state">还没有对话，点击右上角「新对话」开始。</div>';
+                return;
+            }
+            sessionList.innerHTML = sessions.map(session => {
+                const active = session.session_id === currentSessionId ? ' active' : '';
+                const preview = session.last_message
+                    ? String(session.last_message).replace(/\s+/g, ' ').slice(0, 48)
+                    : '暂无消息';
+                const updated = String(session.updated_at || '').slice(5, 16);
+                return `
+                    <div class="session-item${active}" data-session-id="${escapeHtml(session.session_id)}" role="button" tabindex="0">
+                        <p class="session-title">${escapeHtml(session.title || '新对话')}</p>
+                        <p class="session-preview">${escapeHtml(preview)}</p>
+                        <div class="session-meta">
+                            <span>${Number(session.message_count || 0)} 条消息</span>
+                            <span title="${escapeHtml(session.updated_at || '')}">${escapeHtml(updated)}</span>
+                        </div>
+                        <button class="session-delete" type="button" data-delete="${escapeHtml(session.session_id)}" title="删除会话" aria-label="删除会话">×</button>
+                    </div>`;
+            }).join('');
+        } catch (error) {
+            sessionList.innerHTML = '<div class="empty-state">无法读取会话列表，请确认后端服务已启动。</div>';
+        }
+    }
+
+    async function deleteSession(sid) {
+        if (!sid || sending) return;
+        if (!confirm('确定删除这个对话及其记忆吗？此操作不可恢复。')) return;
+        try {
+            const response = await fetch(`/api/sessions/${encodeURIComponent(sid)}`, {
+                method: 'DELETE',
+                headers: apiHeaders()
+            });
+            if (!response.ok && response.status !== 404) throw new Error(`HTTP ${response.status}`);
+            showToast('会话已删除');
+            if (sid === currentSessionId) {
+                await createSession(true);
+            } else {
+                await loadSessions();
+            }
+        } catch (error) {
+            showToast('删除失败，请稍后重试');
+        }
+    }
+
+    sessionList.addEventListener('click', event => {
+        const deleteBtn = event.target.closest('[data-delete]');
+        if (deleteBtn) {
+            event.stopPropagation();
+            deleteSession(deleteBtn.dataset.delete);
+            return;
+        }
+        const item = event.target.closest('[data-session-id]');
+        if (item && item.dataset.sessionId !== currentSessionId) {
+            loadSession(item.dataset.sessionId);
+        }
+    });
+
+    newChatBtn.addEventListener('click', () => createSession());
+
     // ==================== 发送消息 ====================
 
     async function sendMessage(textOverride) {
         const text = (textOverride == null ? chatInput.value : textOverride).trim();
         if (!text || sending) return;
+        if (!currentSessionId) {
+            await createSession(true);
+            if (!currentSessionId) return;
+        }
 
         sending = true;
         sendBtn.disabled = true;
+        newChatBtn.disabled = true;
         chatInput.value = '';
         autoResizeInput();
 
@@ -1129,14 +1619,25 @@
 
         let fullText = '';
         let streamItem = null;
+        let traceId = '';
+        let elapsedMs = null;
+        const startedAt = performance.now();
 
         try {
             const response = await fetch('/api/chat/stream', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: text })
+                headers: apiHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify({ message: text, session_id: currentSessionId })
             });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            traceId = response.headers.get('X-Trace-ID') || '';
+            if (!response.ok) {
+                let detail = `HTTP ${response.status}`;
+                try {
+                    const errPayload = await response.json();
+                    detail = errPayload.detail || errPayload.message || detail;
+                } catch (parseError) { /* ignore */ }
+                throw new Error(detail);
+            }
 
             hideTyping();
             streamItem = addMessage('assistant', '');
@@ -1160,7 +1661,12 @@
                     if (data === '[DONE]') continue;
                     try {
                         const parsed = JSON.parse(data);
-                        if (parsed.chunk) {
+                        if (parsed.type === 'meta' && parsed.trace_id) {
+                            traceId = parsed.trace_id;
+                        } else if (parsed.type === 'done') {
+                            if (parsed.trace_id) traceId = parsed.trace_id;
+                            if (parsed.elapsed_ms != null) elapsedMs = parsed.elapsed_ms;
+                        } else if (parsed.chunk) {
                             fullText += parsed.chunk;
                             streamItem.bubble.innerHTML = renderMarkdown(fullText) + '<span class="cursor"></span>';
                             scrollToBottom();
@@ -1173,6 +1679,10 @@
                 streamItem.bubble.innerHTML = renderMarkdown(fullText);
                 streamItem.bubble.dataset.raw = fullText;
                 if (streamItem.actions) streamItem.actions.classList.add('visible');
+                attachMessageMeta(streamItem, {
+                    traceId,
+                    elapsedMs: elapsedMs != null ? elapsedMs : Math.round(performance.now() - startedAt)
+                });
             } else {
                 streamItem.bubble.innerHTML = '<span class="muted-text">（未收到回复）</span>';
                 if (streamItem.actions) streamItem.actions.style.display = 'none';
@@ -1180,14 +1690,19 @@
         } catch (error) {
             hideTyping();
             if (streamItem) streamItem.row.remove();
-            addMessage('assistant', '请求失败，请检查网络或确认服务是否已启动后重试。', true);
+            const message = error.message && error.message !== 'Failed to fetch'
+                ? `请求失败：${error.message}`
+                : '请求失败，请检查网络或确认服务是否已启动后重试。';
+            addMessage('assistant', message, true);
         } finally {
             sending = false;
             sendBtn.disabled = false;
+            newChatBtn.disabled = false;
             chatInput.focus();
             scrollToBottom();
         }
 
+        loadSessions();
         loadMemory();
     }
 
@@ -1195,13 +1710,11 @@
 
     async function loadAgents() {
         const container = document.getElementById('agentCards');
-        const status = document.getElementById('agentStatus');
         try {
-            const response = await fetch('/api/agents');
+            const response = await fetch('/api/agents', { headers: apiHeaders() });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const data = await response.json();
             const agents = Array.isArray(data.data) ? data.data : [];
-            status.textContent = agents.length ? `${agents.length} 个 Agent 在线` : '暂无在线 Agent';
 
             if (!agents.length) {
                 container.innerHTML = '<div class="empty-state">暂时没有可用的 Agent。</div>';
@@ -1236,8 +1749,34 @@
                 `;
             }).join('');
         } catch (error) {
-            status.textContent = '服务未连接';
             container.innerHTML = '<div class="empty-state">无法连接 Agent 网络，请确认 A2A 服务已启动。</div>';
+        }
+    }
+
+    // ==================== 健康检查 ====================
+
+    async function checkHealth() {
+        try {
+            const response = await fetch('/api/health');
+            const data = await response.json();
+            healthDot.classList.remove('warn', 'danger');
+            if (data.status === 'ok') {
+                statusLabel.textContent = '服务正常';
+            } else if (data.status === 'degraded') {
+                healthDot.classList.add('warn');
+                statusLabel.textContent = `部分降级 · ${data.agents_online || 0}/3 Agent`;
+            } else {
+                healthDot.classList.add('danger');
+                statusLabel.textContent = '服务不可用';
+            }
+            const mysqlOk = data.checks && data.checks.mysql && data.checks.mysql.ok;
+            const milvusOk = data.checks && data.checks.milvus && data.checks.milvus.ok;
+            healthPill.title = `MySQL: ${mysqlOk ? '正常' : '不可用'} · Milvus: ${milvusOk ? '正常' : '不可用（RAG 降级 BM25）'} · A2A: ${data.agents_online || 0}/3`;
+        } catch (error) {
+            healthDot.classList.remove('warn');
+            healthDot.classList.add('danger');
+            statusLabel.textContent = '服务未连接';
+            healthPill.title = '无法连接后端服务';
         }
     }
 
@@ -1245,8 +1784,14 @@
 
     async function loadMemory() {
         const container = document.getElementById('memoryPanel');
+        if (!currentSessionId) {
+            container.innerHTML = '<div class="empty-state">正在创建会话…</div>';
+            return;
+        }
         try {
-            const response = await fetch('/api/memory');
+            const response = await fetch(`/api/memory?session_id=${encodeURIComponent(currentSessionId)}`, {
+                headers: apiHeaders()
+            });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const payload = await response.json();
             const memory = payload.data || {};
@@ -1322,12 +1867,17 @@
     }
 
     async function clearMemory() {
-        if (!confirm('确定要清空所有对话记忆和用户偏好吗？')) return;
+        if (!currentSessionId) return;
+        if (!confirm('确定要清空当前对话的所有记忆和用户偏好吗？')) return;
         try {
-            const response = await fetch('/api/memory/clear', { method: 'POST' });
+            const response = await fetch(`/api/memory/clear?session_id=${encodeURIComponent(currentSessionId)}`, {
+                method: 'POST',
+                headers: apiHeaders()
+            });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            chatMessages.innerHTML = welcomeMarkup;
+            resetChatToWelcome();
             showToast('记忆已清空');
+            loadSessions();
             loadMemory();
         } catch (error) {
             showToast('清空失败，请稍后重试');
@@ -1356,6 +1906,7 @@
     }
 
     async function saveProfile() {
+        if (!currentSessionId) return;
         const rows = document.querySelectorAll('#profileRows .profile-row');
         const profile = {};
         rows.forEach(row => {
@@ -1366,8 +1917,8 @@
         try {
             const response = await fetch('/api/memory/profile', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ profile })
+                headers: apiHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify({ profile, session_id: currentSessionId })
             });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             showToast('偏好已保存');
@@ -1400,6 +1951,11 @@
     });
 
     document.addEventListener('click', async event => {
+        const traceButton = event.target.closest('.trace-link');
+        if (traceButton) {
+            openTrace(traceButton.dataset.trace);
+            return;
+        }
         const button = event.target.closest('.copy-btn');
         if (!button) return;
         const message = button.closest('.message');
@@ -1416,11 +1972,44 @@
         }
     });
 
-    // Initial load
+    // ==================== 初始化 ====================
+
+    async function initSessions() {
+        try {
+            if (currentSessionId) {
+                const probe = await fetch(`/api/sessions/${encodeURIComponent(currentSessionId)}`, { headers: apiHeaders() });
+                if (probe.ok) {
+                    const payload = await probe.json();
+                    applySessionPayload(payload.data || {}, currentSessionId);
+                    await Promise.all([loadSessions(), loadMemory()]);
+                    return;
+                }
+                if (probe.status !== 404) throw new Error(`HTTP ${probe.status}`);
+            }
+            const response = await fetch('/api/sessions', {
+                method: 'POST',
+                headers: apiHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify({})
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const payload = await response.json();
+            setCurrentSession(payload.data.session_id);
+            resetChatToWelcome();
+            await Promise.all([loadSessions(), loadMemory()]);
+        } catch (error) {
+            resetChatToWelcome();
+            loadSessions();
+            loadMemory();
+        }
+    }
+
     const initialTab = new URLSearchParams(window.location.search).get('tab');
-    if (initialTab === 'memory' || initialTab === 'agents') switchTab(initialTab);
+    if (initialTab === 'memory' || initialTab === 'agents' || initialTab === 'sessions') switchTab(initialTab);
     loadAgents();
-    loadMemory();
+    checkHealth();
+    setInterval(checkHealth, 30000);
+    initSessions();
 </script>
+
 </body>
 </html>

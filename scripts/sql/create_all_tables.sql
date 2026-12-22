@@ -175,29 +175,55 @@ CREATE TABLE IF NOT EXISTS tour_group_inventory (
     CONSTRAINT chk_tour_remaining CHECK (remaining_seats >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='旅游团报名库存（事务扣减用）';
 
--- ==================== 用户偏好表 ====================
+-- ==================== 订单审计事件表 ====================
+CREATE TABLE IF NOT EXISTS order_events (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    order_no VARCHAR(40) NOT NULL COMMENT '订单号',
+    from_status VARCHAR(20) NULL COMMENT '变更前状态（创建时为空）',
+    to_status VARCHAR(20) NOT NULL COMMENT '变更后状态',
+    action VARCHAR(30) NOT NULL COMMENT 'CREATE/PAY/CANCEL/REFUND/EXPIRE',
+    detail JSON NULL COMMENT '补充信息（支付流水号、原因等）',
+    created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '事件时间',
+    KEY idx_order_events_order (order_no, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='订单状态流转审计';
+
+-- ==================== 会话表 ====================
+CREATE TABLE IF NOT EXISTS sessions (
+    session_id VARCHAR(64) NOT NULL PRIMARY KEY COMMENT '会话ID',
+    title VARCHAR(120) NOT NULL DEFAULT '新对话' COMMENT '会话标题（默认取首条用户消息）',
+    message_count INT NOT NULL DEFAULT 0 COMMENT '短期消息数量',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    KEY idx_sessions_updated (updated_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='对话会话';
+
+-- ==================== 用户偏好表（按会话隔离） ====================
 CREATE TABLE IF NOT EXISTS user_profiles (
+    session_id VARCHAR(64) NOT NULL DEFAULT 'default' COMMENT '会话ID',
     profile_key VARCHAR(50) NOT NULL COMMENT '偏好键名',
     profile_value VARCHAR(200) NOT NULL COMMENT '偏好值',
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-    PRIMARY KEY (profile_key)
+    PRIMARY KEY (session_id, profile_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户偏好';
 
--- ==================== 查询历史表 ====================
+-- ==================== 查询历史表（按会话隔离） ====================
 CREATE TABLE IF NOT EXISTS query_history (
     id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    session_id VARCHAR(64) NOT NULL DEFAULT 'default' COMMENT '会话ID',
     intent_type VARCHAR(30) NOT NULL COMMENT '意图类型：weather/flight/train等',
     query_content TEXT NOT NULL COMMENT '查询内容JSON',
     query_time DATETIME NOT NULL COMMENT '查询时间',
-    INDEX idx_time (query_time)
+    INDEX idx_query_session_time (session_id, query_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='查询历史';
 
--- ==================== 短期对话表 ====================
+-- ==================== 短期对话表（按会话隔离） ====================
 CREATE TABLE IF NOT EXISTS short_term_messages (
     id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    session_id VARCHAR(64) NOT NULL DEFAULT 'default' COMMENT '会话ID',
     role VARCHAR(10) NOT NULL COMMENT '消息角色：user 或 assistant',
     content TEXT NOT NULL COMMENT '消息内容',
-    message_time VARCHAR(10) NOT NULL COMMENT '时间戳 HH:MM:SS',
+    message_time VARCHAR(32) NOT NULL COMMENT '时间戳 HH:MM:SS 或 YYYY-MM-DD HH:MM:SS',
     message_order INT NOT NULL COMMENT '消息顺序号',
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    INDEX idx_messages_session_order (session_id, message_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='短期对话';

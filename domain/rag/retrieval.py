@@ -9,7 +9,7 @@
 
 设计取舍：
 - 向量检索仍走 Milvus（IVF_FLAT + COSINE），保持与历史实现一致；
-- BM25 用纯 Python 实现，避免为一个 21 条语料引入 jieba / rank_bm25；
+- BM25 用纯 Python 实现，避免为一个 61 条语料引入 jieba / rank_bm25；
   中文按「单字 + 二元组」切分，对短查询足够稳定；
 - 混合检索用 RRF（Reciprocal Rank Fusion）融合两路排名，不需要分数归一化；
 - rerank 调用 DashScope ``gte-rerank-v2``，失败时降级返回混合检索结果。
@@ -24,7 +24,8 @@ from collections import Counter, defaultdict
 import requests
 from pymilvus import Collection
 
-from app.config import Config, get_milvus_connection
+from app.settings import Config
+from infra.db import get_milvus_connection
 from infra.observability import trace_span
 from domain.rag.tour_catalog import TOUR_GROUPS, tour_embedding_text, tour_rerank_text
 
@@ -39,6 +40,37 @@ PUBLIC_FIELDS = (
 )
 
 SUPPORTED_MODES = ("vector", "bm25", "hybrid", "hybrid_rerank")
+
+
+# ==================== 结构化过滤 ====================
+
+def _matches_filters(group: dict, city: str = None, max_price: float = None,
+                     min_days: int = None, max_days: int = None) -> bool:
+    """BM25 / 本地语料使用的结构化过滤（与 Milvus 表达式语义一致）。"""
+    if city and group.get("city") != city:
+        return False
+    if max_price is not None and float(group.get("price", 0)) > float(max_price):
+        return False
+    if min_days is not None and int(group.get("days", 0)) < int(min_days):
+        return False
+    if max_days is not None and int(group.get("days", 0)) > int(max_days):
+        return False
+    return True
+
+
+def _build_filter_expr(city: str = None, max_price: float = None,
+                       min_days: int = None, max_days: int = None) -> str:
+    """拼接 Milvus 布尔表达式；字符串用 json.dumps 转义，数值强转校验。"""
+    parts = []
+    if city:
+        parts.append(f"city == {json.dumps(city, ensure_ascii=False)}")
+    if max_price is not None:
+        parts.append(f"price <= {float(max_price):.2f}")
+    if min_days is not None:
+        parts.append(f"days >= {int(min_days)}")
+    if max_days is not None:
+        parts.append(f"days <= {int(max_days)}")
+    return " and ".join(parts) or None
 
 
 # ==================== Embedding ====================
@@ -86,16 +118,20 @@ def _row_from_group(group: dict, score: float = None, score_name: str = "similar
     return row
 
 
-def search_vector_by_embedding(embedding: list, city: str = None, limit: int = 20) -> list:
+def search_vector_by_embedding(embedding: list, city: str = None, limit: int = 20,
+                               max_price: float = None, min_days: int = None,
+                               max_days: int = None) -> list:
     """用给定向量在 Milvus 中检索，返回按相似度降序的旅游团列表。"""
     with trace_span("rag.vector_search", component="rag", kind="db",
-                    attributes={"city": city, "limit": limit}) as span:
+                    attributes={"city": city, "limit": limit,
+                                "max_price": max_price, "min_days": min_days,
+                                "max_days": max_days}) as span:
         get_milvus_connection()
         collection = Collection(conf.tour_group_collection)
         collection.load()
 
         # city 来自 LLM 抽取，用 json.dumps 转义，避免引号破坏过滤表达式
-        expr = f"city == {json.dumps(city, ensure_ascii=False)}" if city else None
+        expr = _build_filter_expr(city, max_price, min_days, max_days)
         results = collection.search(
             data=[embedding],
             anns_field="embedding",
@@ -167,18 +203,21 @@ class BM25Index:
             score += self.idf.get(term, 0.0) * freq * (self.k1 + 1) / denom
         return score
 
-    def search(self, query: str, city: str = None, limit: int = 20) -> list:
-        """BM25 检索；city 过滤在打分前完成，与向量检索的过滤语义一致。"""
+    def search(self, query: str, city: str = None, limit: int = 20,
+               max_price: float = None, min_days: int = None,
+               max_days: int = None) -> list:
+        """BM25 检索；结构化过滤在打分前完成，与向量检索的过滤语义一致。"""
         query_tokens = tokenize(query)
         if not query_tokens:
             return []
 
         with trace_span("rag.bm25", component="rag", kind="search",
                         attributes={"query_len": len(query), "city": city,
-                                    "limit": limit}) as span:
+                                    "limit": limit, "max_price": max_price,
+                                    "min_days": min_days, "max_days": max_days}) as span:
             scored = []
             for index, group in enumerate(self.groups):
-                if city and group.get("city") != city:
+                if not _matches_filters(group, city, max_price, min_days, max_days):
                     continue
                 score = self._score(index, query_tokens)
                 if score > 0:
@@ -196,7 +235,7 @@ _bm25_index = None
 
 
 def get_bm25_index() -> BM25Index:
-    """进程内复用 BM25 索引（语料只有 21 条，构建成本很低）。"""
+    """进程内复用 BM25 索引（语料只有 61 条，构建成本很低）。"""
     global _bm25_index
     if _bm25_index is None:
         _bm25_index = BM25Index()
@@ -264,6 +303,9 @@ def search_hybrid(
     limit: int = 20,
     candidate_limit: int = 20,
     embedding: list = None,
+    max_price: float = None,
+    min_days: int = None,
+    max_days: int = None,
 ) -> list:
     """向量 + BM25 的 RRF 混合检索。
 
@@ -271,13 +313,20 @@ def search_hybrid(
     """
     try:
         vector_rows = search_vector_by_embedding(
-            embedding or get_embedding(query_text), city=city, limit=candidate_limit
+            embedding or get_embedding(query_text), city=city, limit=candidate_limit,
+            max_price=max_price, min_days=min_days, max_days=max_days,
         )
     except Exception as exc:  # noqa: BLE001 - 降级路径需要兜底
         logger.warning("向量检索失败，降级为 BM25：%s", exc)
-        return get_bm25_index().search(query_text, city=city, limit=limit)
+        return get_bm25_index().search(
+            query_text, city=city, limit=limit,
+            max_price=max_price, min_days=min_days, max_days=max_days,
+        )
 
-    bm25_rows = get_bm25_index().search(query_text, city=city, limit=candidate_limit)
+    bm25_rows = get_bm25_index().search(
+        query_text, city=city, limit=candidate_limit,
+        max_price=max_price, min_days=min_days, max_days=max_days,
+    )
     if not vector_rows:
         return bm25_rows[:limit]
     if not bm25_rows:
@@ -291,11 +340,15 @@ def search_hybrid_rerank(
     limit: int = 5,
     candidate_limit: int = 20,
     embedding: list = None,
+    max_price: float = None,
+    min_days: int = None,
+    max_days: int = None,
 ) -> list:
     """混合检索召回 candidates，再用 gte-rerank-v2 精排。"""
     candidates = search_hybrid(
         query_text, city=city, limit=candidate_limit,
         candidate_limit=candidate_limit, embedding=embedding,
+        max_price=max_price, min_days=min_days, max_days=max_days,
     )
     if len(candidates) <= 1:
         return candidates[:limit]
@@ -325,8 +378,11 @@ def search_tour_groups(
     mode: str = None,
     candidate_limit: int = 20,
     embedding: list = None,
+    max_price: float = None,
+    min_days: int = None,
+    max_days: int = None,
 ) -> list:
-    """统一入口：按配置选择检索策略。"""
+    """统一入口：按配置选择检索策略，支持城市 / 预算 / 天数过滤。"""
     mode = (mode or conf.tour_retrieval_mode).lower()
     if mode not in SUPPORTED_MODES:
         raise ValueError(f"不支持的检索模式：{mode}，可选 {SUPPORTED_MODES}")
@@ -335,16 +391,22 @@ def search_tour_groups(
 
     if mode == "vector":
         return search_vector_by_embedding(
-            embedding or get_embedding(query_text), city=city, limit=limit
+            embedding or get_embedding(query_text), city=city, limit=limit,
+            max_price=max_price, min_days=min_days, max_days=max_days,
         )
     if mode == "bm25":
-        return get_bm25_index().search(query_text, city=city, limit=limit)
+        return get_bm25_index().search(
+            query_text, city=city, limit=limit,
+            max_price=max_price, min_days=min_days, max_days=max_days,
+        )
     if mode == "hybrid":
         return search_hybrid(
             query_text, city=city, limit=limit,
             candidate_limit=candidate_limit, embedding=embedding,
+            max_price=max_price, min_days=min_days, max_days=max_days,
         )
     return search_hybrid_rerank(
         query_text, city=city, limit=limit,
         candidate_limit=candidate_limit, embedding=embedding,
+        max_price=max_price, min_days=min_days, max_days=max_days,
     )

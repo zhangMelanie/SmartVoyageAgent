@@ -8,7 +8,7 @@ import logging
 from decimal import Decimal
 from typing import Any, Optional
 
-from app.config import get_connection_with_retry
+from infra.db import get_connection_with_retry
 from infra.observability import trace_span
 from domain.providers.base import InventoryItem
 

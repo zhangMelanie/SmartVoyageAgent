@@ -21,7 +21,8 @@ from pymilvus import Collection, CollectionSchema, FieldSchema, DataType, utilit
 # 将项目根目录加入 Python 路径，以便导入配置
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
 
-from app.config import Config, get_milvus_connection
+from app.settings import Config
+from infra.db import get_milvus_connection
 from domain.rag.retrieval import get_embedding
 from domain.rag.tour_catalog import TOUR_GROUPS, tour_embedding_text
 
@@ -154,7 +155,7 @@ def test_search(collection):
             for hit in hits:
                 print(f"  [{hit.entity.get('tour_id')}] {hit.entity.get('tour_name')} "
                       f"- {hit.entity.get('city')} {hit.entity.get('days')}天 "
-                      f"¥{hit.entity.get('price')} 评分{hit.entity.get('rating')} "
+                      f"{hit.entity.get('price')}元 评分{hit.entity.get('rating')} "
                       f"距离: {hit.distance:.4f}")
 
 

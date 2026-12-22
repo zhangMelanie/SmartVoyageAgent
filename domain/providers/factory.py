@@ -8,7 +8,7 @@
 
 import os
 
-from app.config import Config
+from app.settings import Config
 from domain.providers.base import UnsupportedDataSource
 from domain.providers.mock import MockTicketProvider, MockTripProvider
 from domain.providers.real import RealTicketProvider, RealTripProvider

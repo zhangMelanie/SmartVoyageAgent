@@ -74,13 +74,15 @@
 #   weather_source = "db"   → 使用本地 MySQL 数据库
 # ============================================================
 
+import os
 import json             # JSON 序列化/反序列化，将 Python 字典转为 JSON 字符串返回
 from datetime import date, datetime, timedelta  # 日期类型，处理数据库返回的时间字段
 from decimal import Decimal                     # 高精度数字类型，处理数据库返回的数值字段
 from python_a2a import FastMCP, create_fastapi_app  # MCP 框架：FastMCP 用于定义工具，create_fastapi_app 转为 FastAPI 服务
 import uvicorn  # ASGI 服务器，用于运行 FastAPI 应用
 
-from app.config import Config, get_connection       # 项目配置类 + 数据库连接池
+from app.settings import Config
+from infra.db import get_connection       # 项目配置类 + 数据库连接池
 from app.logging import logger                # 日志记录器，统一输出运行日志
 from infra.format import DateEncoder, default_encoder  # 自定义 JSON 编码器，处理 date/Decimal 等特殊类型
 from infra.observability import trace_span
@@ -294,7 +296,7 @@ def create_weather_mcp_server():
 
         # 使用 uvicorn 启动 HTTP 服务
         # host="0.0.0.0" 表示允许外部访问，port=8002 是服务端口
-        uvicorn.run(weather_mcp_server, host="0.0.0.0", port=8002)
+        uvicorn.run(weather_mcp_server, host=os.getenv("BIND_HOST", "0.0.0.0"), port=int(os.getenv("MCP_WEATHER_PORT", "8002")))
     except Exception as e:
         # 捕获启动异常
         print(f"服务器启动失败: {e}")

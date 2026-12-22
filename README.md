@@ -1,491 +1,396 @@
-# SmartVoyage 智慧旅游 Agent
+# SmartVoyage · 多 Agent 智能旅行助手
 
-基于 **A2A（Agent-to-Agent）+ MCP（Model Context Protocol）+ RAG** 的多智能体旅游助手。
-用户用自然语言提问，主助手完成意图识别、路由与任务规划，再调用天气、票务、行程三个子 Agent，
-子 Agent 通过 MCP 工具访问 MySQL 业务数据与 Milvus 向量库，最终汇总成一段连贯的回复。
+[![CI](https://github.com/zhangMelanie/SmartVoyageAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/zhangMelanie/SmartVoyageAgent/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License](https://img.shields.io/badge/License-MIT-2f6b5e.svg)](LICENSE)
 
-## 0. 项目现状与下一步
+基于 **A2A（Agent-to-Agent）+ MCP（Model Context Protocol）+ RAG** 的多智能体旅行助手。
+用户用自然语言提问，主助手完成意图识别、路由与任务规划，再调用天气、票务、行程三个子 Agent；
+子 Agent 通过 MCP 工具访问 MySQL、Milvus、和风天气以及真实的汇率 / 公共假期 API，最终汇总成一段连贯回复。
 
-- **当前状态**：已在 Windows 本地跑通，Milvus Lite + MySQL + 3 个 MCP + 3 个 A2A + FastAPI 全部验证。
-- **数据真实性**：
-  - 天气：真实和风天气 API；
-  - 票务 / 租车 / 保险：MySQL 模拟数据（个人开发者拿不到真实出票接口）；
-  - 旅游团：Milvus RAG，基于 21 条旅游团知识库。
-- **已修复**：`python-a2a` 多参数 MCP 工具转换 bug（见第 12 节）。
-- **RAG 评测**：50 条查询，向量 + BM25 混合检索 Recall@5 = 1.0，详见第 9 节。
-- **数据源抽象**：`TicketProvider` / `RentalProvider` / `InsuranceProvider`（`TripProvider` 聚合），
-  `DATA_SOURCE=mock|real` 切换，Agent 层不改代码。
-- **订单状态机**：`CREATED → PAID → REFUNDED / CANCELLED`，库存乐观锁 + 幂等键 + 超时释放；
-  100 并发、库存 10，最终成功 10 单，详见第 10 节和 [docs/ORDERS.md](docs/ORDERS.md)。
-- **可观测性**：每次对话一个 `trace_id`，跨 API / A2A / MCP 还原调用树，记录耗时与 token；
-  详见第 11 节和 [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md)。
-- **决策与路线图**：[docs/ROADMAP.md](docs/ROADMAP.md)（为什么不换业务、面试怎么讲、P0/P1/P2 计划）。
-- **迁移记录**：[docs/MIGRATION.md](docs/MIGRATION.md)。
+前端是独立的浅色旅行顾问风格界面（原生 HTML/CSS/JS，无外部 CDN），支持 SSE 流式回复、
+多会话历史、记忆与偏好管理、服务健康状态和「查看调用链」抽屉。
 
-## 1. 功能概览
+---
 
-| 能力 | 数据来源 | 说明 |
+## 1. 项目亮点
+
+- **A2A + MCP 双层多智能体架构**：3 个领域 Agent（天气 / 票务 / 行程）各自通过独立 MCP 服务访问数据，主助手负责意图识别、启发式路由（简单任务跳过规划）与 ReAct 汇总。
+- **修复 `python-a2a` 多参数 MCP 工具 bug**：`infra/mcp_tools.py` 根据 MCP JSON Schema 动态生成 Pydantic 模型与 `StructuredTool`，解决 `python-a2a 0.5.4` 把多参数工具压成单参数 `input` 的问题。
+- **RAG 检索与离线评测**：61 条旅游团语料、Milvus 向量 + 纯 Python BM25 + RRF 混合 + `gte-rerank-v2` 精排，支持城市 / 预算 / 天数结构化过滤；88 条评测集（dev 50 + test 38，含难负例），默认 `hybrid_rerank`，Recall@5 **0.9773**、MRR@10 **0.9337**、NDCG@5 **0.9449**。
+- **订单状态机与并发控制**：`CREATED → PAID → REFUNDED / CANCELLED`，库存乐观锁、幂等键（含参数冲突检测）、超时自动取消、`order_events` 审计、团期校验；100 并发下单库存 10 → 成功 10、超卖 0。
+- **多会话隔离**：每个会话独立的短期记忆、用户偏好、查询历史和订单归属；`X-Session-ID` 通过 A2A `Task.metadata` 与 MCP Header 跨进程传播。
+- **可观测性**：`trace_id` 贯穿 API / A2A / MCP / LLM / DB / RAG / 外部 API，记录耗时与 token；JSON Lines 日志自动轮转、PII 脱敏、Prometheus `/metrics`、健康检查与前端调用链查看。
+- **真实与模拟的边界清晰**：天气、汇率、公共假期是真实 API；票务 / 租车 / 保险因个人开发者无法获得商务授权，用 Provider 抽象 + MySQL 模拟数据实现，`DATA_SOURCE` 可切换。
+- **工程化**：116 条测试（21 条历史集成测试默认跳过）、GitHub Actions CI、Docker Compose 编排 MySQL + Milvus Standalone + 全部服务。
+
+---
+
+## 2. 数据来源与真实性
+
+| 能力 | 数据来源 | 真实性 | 说明 |
+| --- | --- | --- | --- |
+| 天气查询 | 和风天气 API | ✅ 真实 API | 城市编码、日期范围处理 |
+| 汇率换算 | [Frankfurter](https://frankfurter.app)（欧洲央行参考汇率） | ✅ 真实 API（免 Key） | 3 位货币代码校验、超时处理、5 分钟 TTL 缓存 |
+| 公共假期 | [Nager.Date](https://date.nager.at) | ✅ 真实 API（免 Key） | ISO 两位国家代码，返回日期 / 本地名称 |
+| 火车票 / 机票 / 演出票 | MySQL 模拟数据 | ⚠️ 模拟 | 个人拿不到 12306 / 航司出票接口 |
+| 租车 / 保险 | MySQL 模拟数据 | ⚠️ 模拟 | 走 Provider 抽象，可替换真实 Adapter |
+| 旅游团推荐 | Milvus + BM25 + rerank，61 条语料 | ✅ 知识库检索 | `domain/rag/tour_catalog.py` 为唯一数据源 |
+| 预订 / 订单 | MySQL 订单状态机 | ✅ 状态机 / 并发；⚠️ 模拟支付 | `pay_order` 直接标记 PAID，不接真实支付网关 |
+| 多轮记忆 | MySQL 按会话隔离 | ✅ 真实持久化 | 会话、偏好、短期对话、查询历史 |
+
+> 为什么票务用模拟数据：12306、航司、携程、保险出单都需要企业资质与商务合同。
+> 与其伪造"看起来真实"的接口，不如用 Provider 抽象把数据边界显式化——切换 `DATA_SOURCE=real`
+> 时只需补全 `domain/providers/real.py`，MCP 工具和 A2A Agent 无需修改。
+
+---
+
+## 3. 功能概览
+
+| 能力 | 入口 | 说明 |
 | --- | --- | --- |
-| 天气查询 | 和风天气 API / MySQL | 支持单日、日期范围查询 |
-| 火车票 / 机票 / 演唱会票 | MySQL（Provider 抽象） | 查询、下单、支付、取消、退款 |
-| 租车 / 保险 | MySQL（Provider 抽象） | 查询、下单、支付、取消、退款 |
-| 预订 / 订单 | MySQL 订单状态机 | 库存乐观锁、幂等键、超时未支付自动取消 |
-| 旅游团推荐 | **Milvus 向量 + BM25 混合检索（RAG）** | 用自然语言描述需求，语义 + 关键词融合匹配；可选 gte-rerank 精排 |
-| 多轮记忆 | MySQL | 用户偏好、短期对话、任务上下文持久化 |
-| 流式输出 | SSE | 前端逐字展示回复 |
-| 链路追踪 | 本地 JSONL trace | `trace_id` 跨 API/A2A/MCP，记录耗时、token、错误 |
+| 多轮对话 | `POST /api/chat`、`POST /api/chat/stream`（SSE） | 意图识别 → 启发式路由 / Planning → ReAct → 汇总 |
+| 多会话 | `POST/GET/PATCH/DELETE /api/sessions` | 会话列表、历史恢复、重命名、删除；前端 localStorage 记住当前会话 |
+| 记忆与偏好 | `GET /api/memory`、`POST /api/memory/profile`、`POST /api/memory/clear` | 按 `session_id` 隔离，刷新后可恢复 |
+| 天气 | WeatherAgent → `mcp_weather` | 真实和风天气 API |
+| 票务 | TicketAgent → `mcp_ticket` | 查询、下单、支付、取消、退款、查单、订单列表 |
+| 行程 | TripAgent → `mcp_trip` | 租车、保险、旅游团 RAG（城市 / 预算 / 天数过滤）、汇率、公共假期、订单管理 |
+| 可观测 | `GET /api/traces/{trace_id}`、`GET /metrics`、`GET /api/health` | 调用链、Prometheus 指标、依赖健康状态 |
+| 安全 | 可选 `SMARTVOYAGE_API_KEY`、限流、消息长度限制 | 公网部署时通过环境变量启用 |
 
-## 2. 系统架构
+### 前端界面
+
+- 浅色暖象牙 / 森林绿配色，顶部服务健康胶囊、右上角「新对话」；
+- 侧边栏三个标签：**协作网络**（Agent 卡片）、**对话**（会话列表 / 切换 / 删除）、**记忆与偏好**；
+- 每条助手回复下方显示耗时、trace 短 ID 与「查看调用链」，打开右侧抽屉展示 span 树、耗时与 token；
+- 刷新页面自动恢复当前会话的最近对话（短期记忆窗口默认 20 条，`SHORT_TERM_LIMIT` 可调）；
+- 移动端侧边栏抽屉适配、`prefers-reduced-motion`、轻量安全 Markdown 渲染（先转义 HTML）。
+
+---
+
+## 4. 系统架构
+
+```mermaid
+flowchart TB
+    Browser["浏览器 (app/static)"] -->|HTTP / SSE| API["FastAPI app/api.py :8080"]
+    API --> SM["SessionManager / ChatService"]
+    SM -->|A2A Task.metadata: trace/session| WA["WeatherAgent :5005"]
+    SM -->|A2A| TA["TicketAgent :5006"]
+    SM -->|A2A| TRA["TripAgent :5007"]
+
+    WA -->|MCP| MW["mcp_weather :8002"]
+    TA -->|MCP| MT["mcp_ticket :8001"]
+    TRA -->|MCP| MTR["mcp_trip :8003"]
+
+    MW --> QW["和风天气 API"]
+    MT --> DB[("MySQL 8")]
+    MTR --> DB
+    MTR --> MV[("Milvus 向量库")]
+    MTR --> EXT["Frankfurter / Nager.Date"]
+    API --> DB
+    API --> MV
+    API --> LOG["logs/traces.jsonl + app.log"]
+```
+
+核心链路：
 
 ```
-                         ┌──────────────────────────┐
-                         │  浏览器 (app/static)     │
-                         └────────────┬─────────────┘
-                                      │ HTTP / SSE
-                         ┌────────────▼─────────────┐
-                         │  FastAPI  app/api.py      │ :8080
-                         │  ChatService              │
-                         │  意图识别 → 路由 → 规划 → 汇总 │
-                         └──────┬──────┬──────┬──────┘
-                                │ A2A 协议
-                 ┌──────────────┼──────┼──────────────┐
-                 ▼              ▼      ▼              ▼
-          WeatherAgent     TicketAgent          TripAgent
-             :5005            :5006                :5007
-                 │              │                    │
-                 │ MCP 工具     │ MCP 工具           │ MCP 工具
-                 ▼              ▼                    ▼
-          mcp_weather      mcp_ticket           mcp_trip
-             :8002            :8001                :8003
-                 │              │                    ├── MySQL（租车/保险）
-                 ▼              ▼                    └── Milvus（旅游团 RAG）
-            和风天气 API      MySQL
+浏览器 → FastAPI → ChatService（意图识别 / 路由 / 规划 / 汇总）
+                    │ A2A（trace_id、session_id 放 Task.metadata）
+        ┌───────────┼────────────┐
+        ▼           ▼            ▼
+  WeatherAgent   TicketAgent   TripAgent
+        │           │            │
+        ▼           ▼            ▼
+   mcp_weather   mcp_ticket   mcp_trip
+        │           │            ├── MySQL（租车 / 保险 / 旅游团库存）
+        ▼           ▼            ├── Milvus（旅游团 RAG）
+     和风天气 API   MySQL        └── 外部 API（汇率 / 公共假期）
 ```
 
-> 票务 / 行程 MCP 通过 `domain/providers/` 访问数据：默认 `DATA_SOURCE=mock` 走 MySQL，
-> 切换 `DATA_SOURCE=real` 时只替换 Provider，MCP 工具和 A2A Agent 不变。
+---
 
-## 3. 技术栈
+## 5. 技术栈
 
 - **大模型**：Qwen（OpenAI 兼容接口，`langchain-openai`）
-- **多智能体**：`python-a2a`（A2A 协议）
-- **工具协议**：MCP（`python-a2a` FastMCP）
-- **向量数据库**：Milvus（本地开发使用 **Milvus Lite**，纯 Python、无需 Docker）
-- **关系数据库**：MySQL 8
-- **Web**：FastAPI + Uvicorn + 原生 HTML/JS（SSE 流式）
-- **嵌入模型**：DashScope `text-embedding-v3`（1024 维）
-- **可观测性**：自研 trace/span + JSON Lines（字段可平移到 OpenTelemetry）
+- **多智能体**：`python-a2a 0.5.4`（A2A 协议）
+- **工具协议**：MCP（`python-a2a` FastMCP + 自研多参数 `StructuredTool` 桥接）
+- **向量数据库**：Milvus（本地开发使用 **Milvus Lite**；Docker 使用 Milvus Standalone）
+- **关系数据库**：MySQL 8（`mysql-connector-python` 连接池）
+- **Web**：FastAPI + Uvicorn + 原生 HTML/CSS/JS（SSE）
+- **Embedding / Rerank**：DashScope `text-embedding-v3`（1024 维）、`gte-rerank-v2`
+- **外部 API**：和风天气、Frankfurter、Nager.Date
+- **可观测性**：自研 trace/span + JSON Lines + Prometheus 文本指标（字段可平移到 OpenTelemetry）
+- **测试 / 部署**：unittest、GitHub Actions、Docker Compose
 
-## 4. 环境要求
+---
+
+## 6. 快速开始
+
+### 6.1 环境要求
 
 | 组件 | 版本 / 说明 |
 | --- | --- |
-| Python | 3.11（项目虚拟环境在 `.venv/`） |
+| Python | 3.11 |
 | MySQL | 8.x，数据库 `travel_rag` |
-| Milvus | Milvus Lite 3.2.2（已随项目依赖安装） |
-| 环境变量 | 项目根目录 `.env`（参考 `.env.example`） |
+| Milvus | Milvus Lite 3.2.2（随依赖安装，Windows 免 Docker） |
+| 环境变量 | 复制 `.env.example` 为 `.env` 并填写真实值 |
 
-> 复制 `.env.example` 为 `.env`，填写 `DASHSCOPE_API_KEY`、`QWEATHER_API_KEY`、
-> `MYSQL_PASSWORD` 等真实值；`.env` 已被 `.gitignore` 忽略，不会上传。
-
-## 5. 快速启动
-
-### 5.1 安装依赖
+### 6.2 本地启动（Windows）
 
 ```bat
 cd SmartVoyage
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 
-REM 配置本地密钥（只填一次，.env 不会提交）
+REM 配置本地密钥（.env 已被 .gitignore 忽略）
 copy .env.example .env
-```
 
-### 5.2 准备 MySQL
-
-数据库 `travel_rag` 需包含以下表：
-
-```
-train_tickets  flight_tickets  concert_tickets  car_rentals
-insurances     weather_data    user_profiles    short_term_messages  query_history
-orders         tour_group_inventory
-```
-
-建表与示例数据脚本在 `scripts/sql/` 目录：
-
-```bat
+REM 1. 初始化 MySQL（会重建 travel_rag，已有数据请勿执行）
 mysql -uroot -p < scripts\sql\create_all_tables.sql
 mysql -uroot -p < scripts\sql\insert_Jan01_data.sql
 
-REM 已有数据库升级（非破坏性）：新增 orders / tour_group_inventory
-.venv\Scripts\python.exe -m scripts.sql.migrate_orders
+REM 2. 一键启动 Milvus / 3 个 MCP / 3 个 A2A / FastAPI
+.venv\Scripts\python.exe -m scripts.run_all
 
-REM 把 21 条旅游团库存写入 MySQL（订单事务扣减用）
+REM 3. 首次构建旅游团向量（61 条；修改 tour_catalog.py 后也需重跑）
+.venv\Scripts\python.exe -m scripts.sql.init_tour_group_rag
 .venv\Scripts\python.exe -m scripts.sql.init_tour_group_inventory
 ```
 
-> `create_all_tables.sql` 会 **DROP DATABASE** 后重建，已存在数据时请勿重复执行；
-> 已有库只需运行 `scripts/sql/migrate_orders.py`，不会改动业务表。
+打开 <http://127.0.0.1:8080>。
 
-### 5.3 初始化向量库（首次运行一次）
-
-先启动 Milvus Lite：
+**已有数据库升级（非破坏性）：**
 
 ```bat
+.venv\Scripts\python.exe -m scripts.sql.migrate_orders
+.venv\Scripts\python.exe -m scripts.sql.migrate_order_events
+.venv\Scripts\python.exe -m scripts.sql.migrate_sessions
+.venv\Scripts\python.exe -m scripts.sql.init_tour_group_inventory
+```
+
+> `scripts/sql/create_all_tables.sql` 包含 `DROP DATABASE`，只用于全新初始化。
+
+### 6.3 Docker Compose
+
+```bash
+cp .env.example .env   # 填写 DASHSCOPE_API_KEY、QWEATHER_* 等
+
+docker compose up -d --build
+# 首次初始化 61 条旅游团向量（需要 DASHSCOPE_API_KEY）
+docker compose --profile init run --rm rag-init
+```
+
+服务：`mysql`、`etcd`、`minio`、`milvus`、3 个 MCP、3 个 A2A、`api`。
+访问 <http://127.0.0.1:8080>；未初始化 Milvus 时 RAG 会自动降级为 BM25。
+
+### 6.4 常用命令
+
+```bat
+REM 只启动 Milvus Lite
 scripts\start_milvus.bat
-```
 
-另开一个终端，生成旅游团向量（21 条）并写入 `tour_groups` 集合：
+REM 单元测试 / 集成测试（订单与会话集成测试需要 MySQL）
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+.venv\Scripts\python.exe -m unittest tests.test_orders_integration -v
 
-```bat
-.venv\Scripts\python.exe -m scripts.sql.init_tour_group_rag
-```
-
-脚本会创建 Collection、`IVF_FLAT + COSINE` 索引，并执行 5 条语义搜索自检。
-
-### 5.4 一键启动全部服务
-
-```bat
-.venv\Scripts\python.exe -m scripts.run_all
-```
-
-`scripts/run_all.py` 会按依赖顺序启动 Milvus、3 个 MCP 服务、3 个 A2A Agent 和 FastAPI；
-已在运行的服务会自动跳过，日志写入 `logs/<服务名>.log`。
-
-打开网页：<http://127.0.0.1:8080>
-
-### 5.5 服务端口
-
-| 服务 | 端口 |
-| --- | --- |
-| Milvus Lite（gRPC） | 19530 |
-| MCP：票务 / 天气 / 行程 | 8001 / 8002 / 8003 |
-| A2A：天气 / 票务 / 行程 | 5005 / 5006 / 5007 |
-| FastAPI（网页 + API） | 8080 |
-
-## 6. Milvus 配置说明
-
-`app/config.py` 中的相关配置：
-
-```python
-self.milvus_host = "localhost"
-self.milvus_port = 19530
-self.milvus_uri = f"http://{self.milvus_host}:{self.milvus_port}"
-self.milvus_data_dir = os.path.join(project_root, "data", "milvus")
-self.tour_group_collection = "tour_groups"
-
-self.embedding_url = "https://dashscope.aliyuncs.com/compatible-mode/v1/embeddings"
-self.embedding_model = "text-embedding-v3"
-self.embedding_dim = 1024
-```
-
-为什么用 Milvus Lite：
-
-- Windows 上没有 Docker/WSL 也能跑，`pip install milvus-lite` 即可；
-- 暴露标准 Milvus gRPC 端口 **19530**，`pymilvus` 的 `connections / Collection / search` 用法与 Standalone 完全一致；
-- 数据持久化在 `data/milvus/`，重启不丢；
-- 后续切换 Docker 版 Milvus Standalone 时，只需改启动方式，`app/config.py` 和业务代码不用动。
-
-手动启动 Milvus Lite：
-
-```bat
-.venv\Scripts\python.exe -m milvus_lite server --data-dir data\milvus --host 127.0.0.1 --port 19530
-```
-
-## 7. 目录结构
-
-```
-SmartVoyage/
-├── app/                       # 主应用
-│   ├── api.py                 # FastAPI 入口（网页 + /api/chat + SSE）
-│   ├── chat.py                # 主助手：意图识别、路由、规划、ReAct、汇总
-│   ├── config.py              # 全局配置（.env）+ MySQL/Milvus 连接
-│   ├── logging.py             # 日志配置
-│   ├── memory.py              # 短期记忆、用户偏好、任务上下文
-│   ├── prompts.py             # Prompt 模板
-│   └── static/index.html      # 前端页面
-├── agents/                    # A2A / MCP 服务
-│   ├── a2a_weather.py         # A2A：天气
-│   ├── a2a_ticket.py          # A2A：票务
-│   ├── a2a_trip.py            # A2A：行程
-│   ├── mcp_weather.py         # MCP：天气
-│   ├── mcp_ticket.py          # MCP：票务
-│   ├── mcp_trip.py            # MCP：行程
-│   └── order_tools.py         # MCP：支付/取消/退款/查询订单
-├── domain/                    # 领域能力
-│   ├── providers/             # 数据源抽象（mock / real）
-│   ├── orders/                # 订单状态机、幂等、超时 worker
-│   └── rag/                   # 语料、检索、评测指标
-├── infra/                     # 横切基础设施
-│   ├── observability/         # trace/span、LLM token、JSONL、inspect CLI
-│   ├── format.py              # 日期/Decimal 序列化
-│   └── mcp_tools.py           # MCP → LangChain 多参数工具转换（修复版）
-├── scripts/                   # 启动、初始化、评测
-│   ├── run_all.py             # 一键启动全部本地服务
-│   ├── start_milvus.bat       # 单独启动 Milvus Lite
-│   ├── spider_weather.py      # 天气定时爬虫
-│   ├── evaluation/            # RAG 离线评测集、脚本与结果
-│   └── sql/                   # 建表、示例数据、RAG 初始化、订单迁移
-├── tests/                     # 单元/集成测试
-├── docs/                      # 决策记录、路线图、订单/可观测性说明
-├── data/milvus/               # Milvus Lite 数据目录
-├── logs/                      # 日志
-├── .env.example               # 环境变量模板（复制为 .env，.env 不提交）
-├── requirements.txt
-├── CLAUDE.md
-└── README.md
-```
-
-## 8. 已验证的示例问题
-
-```
-北京明天天气怎么样
-帮我查一下2027年1月1日北京到成都的高铁二等座
-2027年1月1日在成都租一辆SUV，成都取车成都还车
-有哪些综合型旅行保险
-2027年1月1日出发，2大1小，5天，人均3000元，推荐北京的亲子旅游团
-```
-
-最后一条会走完整链路：
-`ChatService → TripAssistant(:5007) → MCP(:8003) → Embedding + BM25 → 混合检索 → 回复`。
-
-## 9. RAG 检索与评测
-
-### 9.1 检索策略
-
-`domain/rag/retrieval.py` 提供四种策略，通过 `app/config.py` 的 `tour_retrieval_mode` 切换，无需改 Agent / MCP：
-
-| 模式 | 说明 |
-| --- | --- |
-| `vector` | Milvus 向量检索（`text-embedding-v3` + IVF_FLAT/COSINE） |
-| `bm25` | 本地纯 Python BM25，中文按单字 + 二元组切分 |
-| `hybrid`（默认） | 向量 + BM25，用 RRF 融合两路排名 |
-| `hybrid_rerank` | 混合召回 Top20 后，调用 DashScope `gte-rerank-v2` 精排 |
-
-`hybrid` 在向量库不可用时自动降级为 BM25，避免单个依赖抖动导致整个工具失败。
-
-### 9.2 评测方法
-
-评测集在 `scripts/evaluation/rag_eval.py`，共 **50 条**查询：
-
-- 42 条按 21 个旅游团各 2 条构造，一条偏关键词、一条偏口语描述；
-- 8 条带城市过滤，其中包含「预算 / 天数」等结构化约束；
-- 指标：Recall@5、MRR@10、NDCG@5（二值相关性）；
-- 向量查询结果缓存在 `scripts/evaluation/.cache/`，重复评测不重复调用 Embedding API。
-
-```bat
-REM 前置：Milvus Lite 已启动，DASHSCOPE_API_KEY 已设置
+REM RAG 评测（全部 / 只跑 test 集）
 .venv\Scripts\python.exe -m scripts.evaluation.rag_eval
+.venv\Scripts\python.exe -m scripts.evaluation.rag_eval --split test
 
-REM 只对比其中两种
-.venv\Scripts\python.exe -m scripts.evaluation.rag_eval --modes vector,hybrid
+REM 查看 trace
+.venv\Scripts\python.exe -m infra.observability.inspect_trace
+.venv\Scripts\python.exe -m infra.observability.inspect_trace <trace_id>
 ```
 
-### 9.3 指标对比（2026-12-22）
+---
 
-| 策略 | Recall@5 | MRR@10 | NDCG@5 | 平均耗时(ms) |
-| --- | --- | --- | --- | --- |
-| vector | 1.0000 | 0.8890 | 0.9168 | 10.6 |
-| bm25 | 0.9600 | 0.8683 | 0.8917 | 0.1 |
-| **hybrid（默认）** | **1.0000** | **0.9090** | **0.9321** | **5.0** |
-| hybrid + rerank | 0.9800 | 0.9567 | 0.9626 | 220.0 |
+## 7. API 速览
 
-> 耗时只统计检索阶段，不含查询 Embedding；rerank 耗时包含一次在线 API 调用。
-> 语料只有 21 条，绝对指标偏高，重点看策略之间的相对变化。
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/` | 前端页面 |
+| `POST` | `/api/sessions` | 创建会话 |
+| `GET` | `/api/sessions` | 会话列表（标题、消息数、最后一条消息、更新时间） |
+| `GET` | `/api/sessions/{session_id}` | 会话详情 + 历史消息 + 记忆 |
+| `PATCH` | `/api/sessions/{session_id}` | 重命名会话 |
+| `DELETE` | `/api/sessions/{session_id}` | 删除会话及其记忆 |
+| `POST` | `/api/chat` | 普通对话（body：`message`、`session_id` 可选） |
+| `POST` | `/api/chat/stream` | SSE 流式对话；事件 `meta` / `chunk` / `done` / `[DONE]` |
+| `GET` | `/api/memory?session_id=` | 当前会话记忆状态 |
+| `POST` | `/api/memory/profile` | 更新用户偏好（body：`profile`、`session_id`） |
+| `POST` | `/api/memory/clear?session_id=` | 清空当前会话记忆 |
+| `GET` | `/api/agents` | 子 Agent 卡片 |
+| `GET` | `/api/health` | MySQL / Milvus / A2A 健康检查 |
+| `GET` | `/metrics` | Prometheus 文本指标 |
+| `GET` | `/api/traces/{trace_id}` | 某次对话的完整 span 列表 |
 
-### 9.4 结论与失败案例
+安全开关（`.env`）：
 
-- **默认选 `hybrid`**：Recall@5 保持 1.0，MRR / NDCG 均优于纯向量，且不需要额外付费调用。
-- **rerank 按需开启**：MRR 从 0.9090 提到 0.9567，但多约 200ms，且「想带孩子玩过山车，最好不用排队」这条从 Top5 掉出（`BJ002`）。如果业务更看重首条结果准确率，可切到 `hybrid_rerank`。
-- **BM25 的短板**：纯关键词无法理解「过山车 / 不用排队」对应环球影城的「快速通行证」，也理解不了「城堡和烟花」对应迪士尼；这正是引入向量和 rerank 的原因。
-- 评测明细写入 `scripts/evaluation/results/rag_eval_*.json`，包含每条查询的 Top5 和未命中列表，可直接用于后续调参。
+- `SMARTVOYAGE_API_KEY`：留空关闭校验；设置后 `/api/*`（`/api/health` 除外）需携带 `X-API-Key` 或 `Authorization: Bearer`；
+- `RATE_LIMIT_PER_MINUTE`：按「客户端 IP + 会话」滑动窗口限流（默认 60，内存实现）；
+- `MAX_MESSAGE_LENGTH`：单条消息最大长度（默认 2000，超出返回 422）。
 
-## 10. 数据源抽象与订单状态机
+---
 
-> 完整设计与边界见 [docs/ORDERS.md](docs/ORDERS.md)。
+## 8. RAG 评测
 
-### 10.1 Provider 抽象
+- 语料：`domain/rag/tour_catalog.py`，**61 条**旅游团，覆盖 35+ 城市；
+- 评测集：`scripts/evaluation/rag_eval.py`，**88 条** = dev 50（原有基线，部分带城市/预算/天数过滤）+ test 38（独立改写、7 条带 `avoid` 的难负例、14 条结构化过滤）；
+- 指标：Recall@5、MRR@10、NDCG@5、平均耗时、`avoid_rate`（难负例干扰项未进入 Top5 的比例）；
+- 结构化过滤：`city`、`max_price`、`min_days`、`max_days` 在向量（Milvus 表达式）、BM25、RRF、rerank 全链路生效。
 
-```
-Agent / MCP 工具 → domain.providers.factory
-                      ├── DATA_SOURCE=mock → MySQL 模拟数据
-                      └── DATA_SOURCE=real → domain/providers/real.py（第三方 API 占位）
-```
+**结果（2026-12-22，61 条语料 / 88 条查询）：**
 
-- `domain/providers/base.py` 定义 `TicketProvider` / `RentalProvider` / `InsuranceProvider` 协议
-  （租车与保险由 `TripProvider` 聚合实现）；
-- MCP 层不再直接写 SQL，只调用 `query_*` / `find_*` / `reserve` / `release`；
-- 切换数据源只改 `DATA_SOURCE`，Agent 和 MCP 工具签名不变；
-- `DATA_SOURCE=real` 会返回明确的“尚未接入”错误，不伪造成功结果。
+| 策略 | Recall@5 | MRR@10 | NDCG@5 | 平均耗时(ms) | avoid_rate↑ |
+| --- | --- | --- | --- | --- | --- |
+| vector | 0.9545 | 0.8606 | 0.8840 | 9.4 | 0.1429 |
+| bm25 | 0.9432 | 0.8883 | 0.9021 | 0.6 | 0.1429 |
+| hybrid | 0.9545 | 0.8678 | 0.8901 | 6.9 | 0.0000 |
+| **hybrid_rerank（默认）** | **0.9773** | **0.9337** | **0.9449** | 197.3 | 0.0000 |
 
-### 10.2 状态流转
+分数据集：
+
+| 策略 | dev Recall@5 / MRR | test Recall@5 / MRR | test avoid_rate |
+| --- | --- | --- | --- |
+| vector | 0.9400 / 0.7847 | 0.9737 / 0.9605 | 0.1429 |
+| bm25 | 0.9200 / 0.8333 | 0.9737 / 0.9605 | 0.1429 |
+| hybrid | 0.9400 / 0.8033 | 0.9737 / 0.9526 | 0.0000 |
+| **hybrid_rerank** | **0.9600 / 0.9033** | **1.0000 / 0.9737** | 0.0000 |
+
+**结论与取舍：**
+
+1. 语料从 21 条扩到 61 条并加入独立 test 集后，指标不再饱和，更能反映真实检索能力；
+2. rerank 在 Recall / MRR / NDCG 上全面领先，因此默认切到 `hybrid_rerank`（调用失败自动降级 hybrid / BM25），代价约 200ms；
+3. **已知短板**：7 条带否定词（"不想去迪士尼 / 不去敦煌"等）的难负例，所有策略 `avoid_rate` 都偏低或为 0——检索层不理解否定语义，需要 LLM 查询改写或规则化否定过滤。
+
+完整结果在 `scripts/evaluation/results/`。
+
+---
+
+## 9. 订单状态机
 
 ```
 CREATED ──pay_order──▶ PAID ──refund_order──▶ REFUNDED
-
-CREATED ──cancel_order / 超时 worker──▶ CANCELLED
+   │
+   ├─cancel_order / 超时 worker──▶ CANCELLED
 ```
 
-`CANCELLED` 与 `REFUNDED` 都是终态，不能再流转。
+- 库存扣减：`UPDATE ... SET remaining = remaining - n WHERE id = %s AND remaining >= n`，条件更新 + 事务保证不超卖；
+- 幂等：唯一索引 + 请求指纹比对；同键不同参数 / 不同用户返回 `IDEMPOTENCY_CONFLICT`；
+- 超时：`expires_at` 到期后由守护线程每 30 秒扫描，支付 / 取消 / 超时都用 `SELECT ... FOR UPDATE` 串行化；
+- 审计：`order_events` 记录 `CREATE / PAY / CANCEL / REFUND / EXPIRE`（与状态变更同事务），`query_order` 返回 `events`；
+- 会话归属：未显式传 `user_id` 时使用当前 `X-Session-ID`，`list_orders` 只返回当前会话订单；
+- 验证：100 并发库存 10 → 10 成功、0 超卖；同键并发只生成 1 单；并发竞态只关闭一次、库存只释放一次。
 
-| 当前状态 | 操作 | 目标状态 | 库存 |
-| --- | --- | --- | --- |
-| CREATED | `pay_order` | PAID | 保持锁定 |
-| CREATED | `cancel_order` / 超时 | CANCELLED | 释放 |
-| PAID | `refund_order` | REFUNDED | 释放 |
-| PAID | `cancel_order` | 拒绝（INVALID_STATE） | 不变 |
+详见 [docs/ORDERS.md](docs/ORDERS.md)。
 
-### 10.3 关键实现
+---
 
-- **库存乐观锁**：`UPDATE ... SET remaining = remaining - n WHERE id = ? AND remaining >= n`，
-  `rowcount != 1` 即回滚整个事务；
-- **幂等键**：`orders.idempotency_key` 唯一索引，同一键重复提交返回已有订单，不重复扣库存；
-- **超时取消**：创建订单写入 `expires_at`（默认 15 分钟），MCP 守护线程每 30 秒扫描并释放库存；
-- **订单号与状态**：下单返回 `CREATED`，需再调用 `pay_order`；不会在未支付时声称已支付；
-- **旅游团库存**：RAG 仍走 Milvus，报名库存放 `tour_group_inventory`（MySQL），查询结果用实时余位覆盖展示值。
+## 10. 可观测性
 
-### 10.4 迁移与验证
+- 每次请求一个 `trace_id`，跨 API / A2A / MCP 传递：A2A 放 `Task.metadata`，MCP 放 `X-Trace-ID` / `X-Parent-Span-ID`；
+- span 字段：`operation / component / kind / duration_ms / status / attributes`，LLM span 额外记录 `prompt_tokens / completion_tokens / total_tokens`；
+- 日志：`logs/traces.jsonl`（span）与 `logs/app.log`（应用 JSON Lines，含 `trace_id / session_id`），均 10MB × 5 轮转；
+- 脱敏：手机号、邮箱、身份证号、`Bearer` token、`sk-...`、`api_key=...` 在落盘前被替换；`chat.request.input` 默认截断到 200 字符；
+- `/metrics`：span 计数 / 耗时、LLM token、HTTP 请求计数 / 耗时（Prometheus 文本格式）；
+- 健康检查：`/api/health` 返回 MySQL、Milvus、3 个 A2A 子代理状态；
+- 前端：每条回复显示耗时与 trace 短 ID，可打开「调用链」抽屉查看 span 树、耗时与 token。
+
+示例（实测「1000 人民币等于多少日元」）：
+
+```
+chat.request [chat] 9629ms
+├─ chat.intent [chat] 981ms
+│  └─ llm.chat [chat.llm] 979ms
+├─ a2a.client.TripAssistant [chat] 6038ms
+│  └─ a2a.TripAssistant [a2a-trip] 3992ms
+│     ├─ llm.chat [a2a-trip.llm] 1666ms
+│     ├─ mcp.client.query_exchange_rate [mcp-client] 4.7ms
+│     │  └─ query_exchange_rate [mcp-trip] 0.64ms   # 命中 TTL 缓存
+│     └─ llm.chat [a2a-trip.llm] 2128ms
+└─ llm.chat [chat.llm] 2591ms
+```
+
+详见 [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md)。
+
+---
+
+## 11. 测试与 CI
 
 ```bat
-REM 已有数据库升级（不丢数据）
-.venv\Scripts\python.exe -m scripts.sql.migrate_orders
-.venv\Scripts\python.exe -m scripts.sql.init_tour_group_inventory
-
-REM 并发/幂等/超时集成测试
-.venv\Scripts\python.exe -m unittest tests.test_orders_integration -v
-.venv\Scripts\python.exe -m unittest tests.test_provider_factory -v
+.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-**并发结果**：100 个线程同时下单，测试车次库存 10，最终成功 10 单、
-`OUT_OF_STOCK` 90 单、库存 0、订单表 10 条；无超卖。
+- 当前 **116 条测试**（21 条历史集成测试默认跳过，设置 `RUN_INTEGRATION_TESTS=1` 可启用）：
+  - `test_orders_integration.py`：并发、不超卖、幂等冲突、审计、竞态、团期校验（需 MySQL）；
+  - `test_api_and_sessions.py`：会话隔离、API 输入校验、健康检查、指标、限流、API Key；
+  - `test_rag_retrieval.py`：语料完整性、BM25、结构化过滤、RRF、评测集合法性；
+  - `test_external_apis.py`：汇率 / 假期解析与错误处理（mock 网络）；
+  - `test_observability.py`：trace/span、token、脱敏、轮转、指标、结构化日志；
+  - `test_provider_factory.py`：mock / real / 未知数据源切换。
+- CI：`.github/workflows/ci.yml` 在 Ubuntu + Python 3.11 上安装依赖、`compileall` 语法检查并运行全部单元测试（无 MySQL 时集成测试自动跳过）。
 
-## 11. 可观测性
+---
 
-> 完整设计、字段说明和边界见 [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md)。
-
-### 11.1 一次请求如何串起来
+## 12. 项目结构
 
 ```
-浏览器 / API 调用
-  │  X-Trace-ID（可选）
-  ▼
-FastAPI 中间件 → ChatService.chat(trace_id) → chat.request
-  │  A2A Task.metadata = {trace_id, parent_span_id}
-  ▼
-A2A Server → a2a.TicketAssistant
-  │  MCP Header: X-Trace-ID / X-Parent-Span-ID
-  ▼
-MCP Server → query_train → provider.query / rag.* / llm.chat
+SmartVoyage/
+├── app/
+│   ├── api.py              # FastAPI：会话 / 对话 SSE / 记忆 / 健康检查 / 指标 / trace
+│   ├── chat.py             # 主助手：意图识别、路由、Planning + ReAct、SSE
+│   ├── settings.py         # 纯配置（环境变量）
+│   ├── config.py           # 兼容层：re-export settings + infra.db
+│   ├── session_manager.py  # 会话级 ChatService LRU 缓存
+│   ├── session_store.py    # sessions 表 CRUD
+│   ├── memory.py           # 按 session_id 隔离的短期记忆 / 偏好 / 历史
+│   ├── security.py         # 限流、API Key 比较
+│   ├── prompts.py          # Prompt 模板
+│   └── static/index.html   # 浅色旅行顾问风格前端
+├── agents/
+│   ├── a2a_*.py            # 天气 / 票务 / 行程 A2A 子代理
+│   ├── mcp_*.py            # 天气 / 票务 / 行程 MCP 工具服务
+│   └── order_tools.py      # pay/cancel/refund/query/list_orders（两个 MCP 共用）
+├── domain/
+│   ├── providers/          # 数据源抽象：base / mock / real / factory
+│   ├── orders/             # 订单状态机、超时 worker、序列化
+│   └── rag/                # 61 条语料、检索层、评测指标
+├── infra/
+│   ├── observability/      # trace、token 回调、指标、脱敏、inspect_trace
+│   ├── db.py               # MySQL 连接池 / Milvus 连接
+│   ├── request_context.py  # session_id contextvars 与 A2A 恢复
+│   ├── mcp_tools.py        # MCP → LangChain 多参数 StructuredTool（修复版）
+│   └── external.py         # Frankfurter / Nager.Date 真实 API
+├── scripts/
+│   ├── run_all.py          # 本地一键启动
+│   ├── evaluation/         # RAG 评测脚本与结果
+│   └── sql/                # 建表、示例数据、迁移、向量与库存初始化
+├── tests/                  # 116 条测试
+├── docs/                   # ROADMAP / ORDERS / OBSERVABILITY / MIGRATION
+├── .github/workflows/ci.yml
+├── Dockerfile / docker-compose.yml / .dockerignore
+├── requirements.txt / .env.example / LICENSE
+└── README.md / CLAUDE.md
 ```
 
-- API 响应头和响应体都返回 `trace_id`；
-- A2A 通过 `Task.metadata` 传递，不污染对话正文；
-- MCP 通过 HTTP Header 传递，不改工具参数 schema；
-- 每个 span 一行 JSON 写入 `logs/traces.jsonl`，包含 `trace_id / span_id / parent_span_id / duration_ms / status / attributes`；
-- LLM span 额外记录 `prompt_tokens / completion_tokens / total_tokens`。
+---
 
-### 11.2 查看调用链
+## 13. 已知边界与后续
 
-```bat
-REM 列出最近 10 条 trace
-.venv\Scripts\python.exe -m infra.observability.inspect_trace
+- **票务 / 租车 / 保险是模拟数据**：`domain/providers/real.py` 目前是占位实现，`DATA_SOURCE=real` 会返回明确错误；
+- **支付是模拟的**：`pay_order` 直接置为 PAID，没有真实支付网关与对账；
+- **否定词难负例**：RAG 对「不想去 / 不去」类约束仍会召回干扰项，`avoid_rate` 为 0，需要查询改写或否定过滤；
+- **单进程假设**：限流、`/metrics` 指标、`SessionManager` 缓存都是进程内实现；多实例部署需要 Redis / Prometheus 集中式方案；
+- **Milvus 未初始化时**：RAG 自动降级 BM25，但结果质量下降，需运行 `scripts.sql.init_tour_group_rag`；
+- **待完成**：部署到一台 Linux 服务器提供在线 Demo；接入地图 POI / 路线等更多真实 API；补充前端截图 / GIF。
 
-REM 还原指定 trace
-.venv\Scripts\python.exe -m infra.observability.inspect_trace <trace_id>
-```
+---
 
-### 11.3 示例
+## 14. 文档索引
 
-```text
-└─ chat.request [chat] 11899.74ms
-   ├─ chat.intent [chat] 1638.22ms
-   │  └─ llm.chat [chat.llm] 1623.93ms  prompt=1479 completion=73
-   ├─ a2a.client.TicketAssistant [chat] 6761.18ms
-   │  └─ a2a.TicketAssistant [a2a-ticket] 4679.45ms
-   │     ├─ llm.chat [a2a-ticket.llm] 1580.71ms  prompt=3019 completion=110
-   │     ├─ mcp.client.query_train [mcp-client] 7.43ms
-   │     │  └─ query_train [mcp-ticket] 1.62ms
-   │     │     └─ provider.query [provider] 0.87ms
-   │     └─ llm.chat [a2a-ticket.llm] 3083.34ms  prompt=3763 completion=311
-   └─ llm.chat [chat.llm] 3359.02ms  prompt=549 completion=319
-```
-
-| 环节 | 耗时 | 占比 |
-| --- | --- | --- |
-| LLM（4 次） | 约 9.65s | 81% |
-| A2A 传输/调度 | 约 2.08s | 17% |
-| MCP 工具 | 7.43ms | <0.1% |
-| MySQL | 0.87ms | <0.1% |
-
-结论：瓶颈在 LLM，不在 MCP / MySQL。优化顺序应是缩短 Prompt、缓存意图识别、
-简单查询跳过规划/汇总，而不是继续优化 SQL。
-
-### 11.4 测试
-
-```bat
-.venv\Scripts\python.exe -m unittest tests.test_observability -v
-```
-
-## 12. 工程问题记录
-
-**问题**：`python-a2a==0.5.4` 自带的 `to_langchain_tool()` 使用旧版 LangChain `Tool`，
-会把所有 MCP 工具都暴露成单参数 `input`。像
-`query_tour_group(query_text, city)` 这样的多参数工具，Agent 调用时参数名丢失，
-MCP 服务端报 `unexpected keyword argument 'input'`，旅游团/票务查询全部失败。
-
-**修复**：新增 `infra/mcp_tools.py`，从 MCP 服务的 `GET /tools` 读取 JSON Schema，
-用 `pydantic.create_model` 动态生成参数模型，返回 `StructuredTool`；
-`_run` 把 kwargs 原样 POST 到 `/tools/{name}`。三个 A2A Server 改为使用该实现。
-
-**效果**：LLM 能看到正确的参数名、类型和必填项，多参数工具调用恢复正常。
-
-## 13. 后续可演进方向
-
-> 详细的优先级、任务拆解和验收标准见 [docs/ROADMAP.md](docs/ROADMAP.md)。
-
-- 用 Docker Compose 编排 Milvus Standalone + MySQL + 各 Agent，补 CI；
-- 可观测性：接入 OpenTelemetry Collector、按比例采样、`traces.jsonl` 自动轮转
-  （本地 trace_id / JSONL / 链路还原已实现）；
-- 真实支付网关与第三方占座接口的补偿事务（当前支付为模拟）；
-- 记忆模块增加摘要压缩与长期偏好抽取；
-- 前端增加订单状态、Agent 调用过程可视化与历史会话管理；
-- 扩充端到端测试（当前已覆盖 RAG 检索纯函数、Provider 切换、订单并发/幂等/超时）。
-
-## 14. 常见问题
-
-**Q：`DASHSCOPE_API_KEY` 未设置，LLM/Embedding 报 401**
-在项目根目录 `.env` 中填写，或设置系统环境变量后重启终端。
-
-**Q：Milvus 端口 19530 被占用**
-先关闭已运行的 Milvus Lite / Docker Milvus，或修改 `app/config.py` 的 `milvus_port` 后同步修改启动命令。
-
-**Q：`data/milvus` 被进程锁定**
-Milvus Lite 同一数据目录只允许一个服务进程。确认没有重复启动，必要时结束残留的 `milvus_lite` 进程。
-
-**Q：查不到票务数据**
-示例数据日期集中在 **2027-01-01**，请用该日期附近查询；换其他日期会返回 `no_data`，属于正常现象。
-
-**Q：下单报 `orders 表不存在` 或 `tour_group_inventory 不存在`**
-已有数据库需要先执行非破坏性升级：
-
-```bat
-.venv\Scripts\python.exe -m scripts.sql.migrate_orders
-.venv\Scripts\python.exe -m scripts.sql.init_tour_group_inventory
-```
-
-**Q：订单一直停在 CREATED**
-支付是模拟的，需要显式调用 `pay_order`；未支付订单默认 15 分钟后由 worker 自动取消。
-若只单独启动 MCP，worker 会随对应 MCP 进程启动。
-
-**Q：怎么查看某次请求的调用链？**
-`/api/chat` 的响应头 `X-Trace-ID` 和响应体 `trace_id` 就是本次 trace。执行：
-
-```bat
-.venv\Scripts\python.exe -m infra.observability.inspect_trace <trace_id>
-```
-
-可以还原 API → ChatService → A2A → MCP → Provider/LLM 的完整耗时树。
-
-**Q：想从 Milvus Lite 切换到 Docker Standalone**
-保持 `app/config.py` 中 host/port 不变，停掉 Lite，按 Milvus 官方文档启动 Standalone（默认 19530），
-再重新执行一次 `python -m scripts.sql.init_tour_group_rag` 即可，业务代码无需修改。
+- [docs/ROADMAP.md](docs/ROADMAP.md)：项目决策、面试讲法、路线图与迭代记录
+- [docs/ORDERS.md](docs/ORDERS.md)：数据源抽象、订单状态机、并发与审计
+- [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md)：trace/span 字段、跨进程传播、指标与日志
+- [docs/MIGRATION.md](docs/MIGRATION.md)：目录迁移与本地环境记录
+- [CLAUDE.md](CLAUDE.md)：面向协作开发的快速命令与改代码注意事项

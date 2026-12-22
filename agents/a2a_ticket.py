@@ -131,9 +131,11 @@ from langchain.agents import create_tool_calling_agent, AgentExecutor
 from datetime import datetime  # 时间处理
 import pytz  # 时区库
 
-from app.config import Config  # 项目配置
+from app.settings import Config  # 项目配置
 from app.logging import logger  # 日志模块
+import os
 from infra.observability import extract_task_trace, trace_span
+from infra.request_context import extract_task_session
 from infra.observability.langchain import TracingCallbackHandler, trace_config
 
 # 1. 初始化大模型
@@ -207,7 +209,7 @@ agent_card = AgentCard(
     ]
 )
 
-MCP_URL = 'http://127.0.0.1:8001'
+MCP_URL = os.getenv('MCP_TICKET_URL', 'http://127.0.0.1:8001')
 
 
 # 3. 定义类，继承A2AServer
@@ -221,6 +223,7 @@ class TicketServer(A2AServer):
     def handle_task(self, task):
         # 5.0 从 A2A 任务恢复 trace 上下文（必须在创建 MCP 工具前绑定）
         extract_task_trace(task)
+        extract_task_session(task)
         # 5.1 从task里面获取message
         query = (task.message or {}).get("content", {})
         # 5.2 获取MCP Server所有的工具集（tools）
@@ -234,10 +237,12 @@ class TicketServer(A2AServer):
              "2. 用户确认购买时调用 order_*，工具会创建订单并锁定库存，"
              "返回 CREATED 状态、订单号和支付截止时间；\n"
              "3. 用户要求支付调用 pay_order；取消未支付订单调用 cancel_order；"
-             "已支付订单退款调用 refund_order；查询订单调用 query_order；\n"
+             "已支付订单退款调用 refund_order；查询订单调用 query_order；"
+             "查询当前会话订单列表调用 list_orders；\n"
              "4. 不要声称订单已支付，除非工具返回 status=PAID；"
              "不要编造订单号或订单状态；\n"
-             "5. 参数不足时先追问，不能自己编撰参数。\n"
+             "5. 参数不足时先追问，不能自己编撰参数；\n"
+             "6. 支付是模拟的，如用户询问请明确说明。\n"
              "当前日期{current_date}"),
             ("human", "{input}"),
             ("placeholder", "{agent_scratchpad}"),
@@ -290,4 +295,4 @@ if __name__ == "__main__":
 
     # 启动 A2A 服务器，监听 5006 端口
     # 主助手会通过 http://localhost:5006 连接本服务器
-    run_server(ticket_server, host="127.0.0.1", port=5006)
+    run_server(ticket_server, host=conf.bind_host, port=int(os.getenv("A2A_TICKET_PORT", "5006")))

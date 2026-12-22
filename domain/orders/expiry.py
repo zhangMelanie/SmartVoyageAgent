@@ -8,7 +8,7 @@ import logging
 import os
 import threading
 
-from app.config import Config
+from app.settings import Config
 from infra.observability import bind_trace_id, new_trace_id, trace_span
 from domain.orders.service import OrderService
 

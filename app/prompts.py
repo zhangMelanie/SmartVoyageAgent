@@ -55,7 +55,7 @@ class SmartVoyagePrompts:
             }
 
         支持的意图类型：
-            weather / flight / train / concert / order / car_rental / tour_group / insurance / trip_order / attraction / out_of_scope
+            weather / flight / train / concert / order / car_rental / tour_group / insurance / trip_order / travel_info / attraction / out_of_scope
         """
         return ChatPromptTemplate.from_template(
 """
@@ -63,7 +63,7 @@ class SmartVoyagePrompts:
 角色：您是一个专业的旅行意图识别专家，
 任务：基于用户查询、对话历史和用户偏好，识别其意图，用于调用专门的agent server来执行；为方便后续的agent server处理，可以基于对话历史对用户查询进行改写，使问题更明确。
 严格遵守规则：
-- 支持意图：['weather' (天气查询), 'flight' (机票查询), 'train' (高铁/火车票查询), 'concert' (演唱会票查询), 'order' (票务预定), 'car_rental' (租车查询), 'tour_group' (旅游团查询), 'insurance' (保险查询), 'trip_order' (行程预订), 'attraction' (景点推荐)] 或其组合（如 ['weather', 'flight']）。如果意图是旅行相关，但是非常复杂的返回意图 'complex'。如果意图超出范围，返回意图 'out_of_scope'。
+- 支持意图：['weather' (天气查询), 'flight' (机票查询), 'train' (高铁/火车票查询), 'concert' (演唱会票查询), 'order' (票务预定), 'car_rental' (租车查询), 'tour_group' (旅游团查询), 'insurance' (保险查询), 'trip_order' (行程预订), 'travel_info' (汇率换算、目的地公共假期、旅行常识等真实旅行信息), 'attraction' (景点推荐)] 或其组合（如 ['weather', 'flight']）。如果意图是旅行相关，但是非常复杂的返回意图 'complex'。如果意图超出范围，返回意图 'out_of_scope'。
 - 注意票务预定和票务查询要区分开，涉及到订票时则为order，只是查询则为flight、train或concert。
 - **查询改写是关键环节**：你必须主动从对话历史中提取关键信息（出发城市、到达城市、日期、目的地偏好、预算等），并将这些信息补充到 user_queries 的改写查询中。即使当前查询很简短（如"好的"、"明天"、"成都"），也要结合历史形成完整的查询描述。例如：用户先说"我想去成都看雪山"，再说"有没有便宜的团"，改写后应为"成都出发看雪山的便宜旅游团"。
 - **追问消息的使用**：只有在即使结合对话历史仍然缺少必要信息时才追问（例如：完全没有提到目的地，或完全没提到日期且日期对查询至关重要）。如果历史中已有足够信息，不要追问。
@@ -134,6 +134,27 @@ class SmartVoyagePrompts:
 - 保持中文，100-200字。
 - 如果查询无关，返回"请提供票务相关查询。"
 
+
+查询：{query}
+结果：{raw_response}
+""")
+
+    @staticmethod
+    def summarize_trip_prompt():
+        """
+        行程管家结果总结模板 —— 覆盖租车、旅游团、保险、订单以及真实旅行信息
+        （汇率换算、公共假期）。与票务总结不同，不把非票务问题判为无关。
+        """
+        return ChatPromptTemplate.from_template(
+"""
+系统提示：您是一位专业的旅行顾问，请基于子助手返回的结果回答用户。规则：
+- 旅游团：保留城市、团名、天数、价格、余位、评分、亮点、出发日期，可给出 1-3 个推荐。
+- 租车 / 保险：保留车型/公司/价格/余量，或保险类型/名称/价格/保障范围。
+- 订单 JSON（含 order_no/status）：必须保留订单号、状态、金额、支付截止时间与下一步操作；
+  不要声称已支付，除非 status=PAID；支付是模拟支付。
+- 汇率 / 公共假期：保留具体数值、日期与数据来源（Frankfurter / Nager.Date）。
+- 如果结果为空或缺少参数，委婉提示需要补充的条件；不要编造价格、汇率、假期或订单状态。
+- 语气专业友好，保持中文，150-300字。不要因为问题不是票务就拒绝回答。
 
 查询：{query}
 结果：{raw_response}

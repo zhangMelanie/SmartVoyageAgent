@@ -1,0 +1,6782 @@
+{
+  "generated_at": "2026-12-22T17:20:29",
+  "embedding_model": "text-embedding-v3",
+  "rerank_model": "gte-rerank-v2",
+  "corpus_size": 61,
+  "eval_size": 88,
+  "results": {
+    "vector": {
+      "summary": {
+        "mode": "vector",
+        "queries": 88,
+        "recall@5": 0.9545,
+        "mrr@10": 0.8606,
+        "ndcg@5": 0.884,
+        "avg_latency_ms": 9.4,
+        "avoid_rate": 0.1429
+      },
+      "failures": [
+        {
+          "query": "想拍雪山倒影和五色海",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC002"
+          ],
+          "avoid": [],
+          "top5": [
+            "QD002",
+            "CBS001",
+            "BH001",
+            "HRB002",
+            "QH002"
+          ]
+        },
+        {
+          "query": "想带孩子看城堡和烟花",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH001"
+          ],
+          "avoid": [],
+          "top5": [
+            "BJ002",
+            "QD002",
+            "NMG001",
+            "SZ002",
+            "ZJJ002"
+          ]
+        },
+        {
+          "query": "担心高反，想住供氧酒店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ001"
+          ],
+          "avoid": [],
+          "top5": [
+            "SC001",
+            "XZ002",
+            "YN003",
+            "HS002",
+            "YN002"
+          ]
+        },
+        {
+          "query": "想看瀑布，但不想去黄果树",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "PY001"
+          ],
+          "avoid": [
+            "GZ001"
+          ],
+          "top5": [
+            "GZ001",
+            "HS002",
+            "HS001",
+            "FH001",
+            "CQ002"
+          ]
+        }
+      ],
+      "splits": {
+        "dev": {
+          "summary": {
+            "mode": "vector",
+            "queries": 50,
+            "recall@5": 0.94,
+            "mrr@10": 0.7847,
+            "ndcg@5": 0.8232,
+            "avg_latency_ms": 12.3,
+            "avoid_rate": null
+          },
+          "failures": [
+            {
+              "query": "想拍雪山倒影和五色海",
+              "split": "dev",
+              "type": "paraphrase",
+              "city": null,
+              "expected": [
+                "SC002"
+              ],
+              "avoid": [],
+              "top5": [
+                "QD002",
+                "CBS001",
+                "BH001",
+                "HRB002",
+                "QH002"
+              ]
+            },
+            {
+              "query": "想带孩子看城堡和烟花",
+              "split": "dev",
+              "type": "paraphrase",
+              "city": null,
+              "expected": [
+                "SH001"
+              ],
+              "avoid": [],
+              "top5": [
+                "BJ002",
+                "QD002",
+                "NMG001",
+                "SZ002",
+                "ZJJ002"
+              ]
+            },
+            {
+              "query": "担心高反，想住供氧酒店",
+              "split": "dev",
+              "type": "paraphrase",
+              "city": null,
+              "expected": [
+                "XZ001"
+              ],
+              "avoid": [],
+              "top5": [
+                "SC001",
+                "XZ002",
+                "YN003",
+                "HS002",
+                "YN002"
+              ]
+            }
+          ]
+        },
+        "test": {
+          "summary": {
+            "mode": "vector",
+            "queries": 38,
+            "recall@5": 0.9737,
+            "mrr@10": 0.9605,
+            "ndcg@5": 0.964,
+            "avg_latency_ms": 5.7,
+            "avoid_rate": 0.1429
+          },
+          "failures": [
+            {
+              "query": "想看瀑布，但不想去黄果树",
+              "split": "test",
+              "type": "hard_negative",
+              "city": null,
+              "expected": [
+                "PY001"
+              ],
+              "avoid": [
+                "GZ001"
+              ],
+              "top5": [
+                "GZ001",
+                "HS002",
+                "HS001",
+                "FH001",
+                "CQ002"
+              ]
+            }
+          ]
+        }
+      },
+      "records": [
+        {
+          "query": "想去云南玩六天，最好机票和酒店都包了",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN001",
+            "XZ001",
+            "YN004",
+            "YN003",
+            "DL001"
+          ],
+          "elapsed_ms": 288.6
+        },
+        {
+          "query": "想逛丽江古城和洱海，不想被带去购物店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN001",
+            "DL001",
+            "YN002",
+            "YN004",
+            "FH001"
+          ],
+          "elapsed_ms": 6.7
+        },
+        {
+          "query": "想徒步峡谷，看看雪山日出",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN002",
+            "HS001",
+            "ES001",
+            "CBS001",
+            "ZJJ001"
+          ],
+          "elapsed_ms": 6.1
+        },
+        {
+          "query": "想体验藏族寺庙和高原湖泊，五天左右",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QH001",
+            "YN002",
+            "XZ002",
+            "QH002",
+            "NMG001"
+          ],
+          "elapsed_ms": 5.8
+        },
+        {
+          "query": "想带孩子看大象和热带植物",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN003",
+            "NMG001",
+            "BJ002",
+            "XJ003",
+            "SZ002"
+          ],
+          "elapsed_ms": 6.2
+        },
+        {
+          "query": "想参加泼水节，住有特色的酒店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN003",
+            "GZ001",
+            "SZ001",
+            "HZ001",
+            "SC001"
+          ],
+          "elapsed_ms": 5.4
+        },
+        {
+          "query": "去昆明周边看石林和湖，三天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN004",
+            "GL002",
+            "QH001",
+            "YN003",
+            "XM001"
+          ],
+          "elapsed_ms": 4.9
+        },
+        {
+          "query": "冬天想去昆明喂海鸥",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN004",
+            "QD002",
+            "HN002",
+            "NMG001",
+            "CBS001"
+          ],
+          "elapsed_ms": 5.7
+        },
+        {
+          "query": "想去四川看彩色的水池和瀑布",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC002",
+            "SC004",
+            "SC001",
+            "GZ001",
+            "SC003"
+          ],
+          "elapsed_ms": 5.1
+        },
+        {
+          "query": "想体验藏族羌族风情，从成都出发五天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC001",
+            "SC003",
+            "NMG001",
+            "SC002",
+            "YN003"
+          ],
+          "elapsed_ms": 4.9
+        },
+        {
+          "query": "想走一条高原摄影线路，拍神山和海子",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC002",
+            "XJ002",
+            "CBS001",
+            "QH002",
+            "HS001"
+          ],
+          "elapsed_ms": 5.4
+        },
+        {
+          "query": "想拍雪山倒影和五色海",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD002",
+            "CBS001",
+            "BH001",
+            "HRB002",
+            "QH002"
+          ],
+          "elapsed_ms": 5.4
+        },
+        {
+          "query": "想去成都吃火锅串串，逛老街",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC003",
+            "SC004",
+            "CQ001",
+            "SC001",
+            "SC002"
+          ],
+          "elapsed_ms": 4.9
+        },
+        {
+          "query": "想看大熊猫，顺便去都江堰",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC003",
+            "WH001",
+            "SC002",
+            "SC004",
+            "ES001"
+          ],
+          "elapsed_ms": 5.2
+        },
+        {
+          "query": "想爬金顶看云海，两天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC004",
+            "QD002",
+            "HN002",
+            "HN001",
+            "HS001"
+          ],
+          "elapsed_ms": 5.3
+        },
+        {
+          "query": "想看大佛，住山上等日出",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC004",
+            "HS001",
+            "XZ002",
+            "ZJJ001",
+            "ZJJ002"
+          ],
+          "elapsed_ms": 4.9
+        },
+        {
+          "query": "第一次去北京，想看故宫和长城",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ002",
+            "BJ001",
+            "CBS001",
+            "BJ003",
+            "XA002"
+          ],
+          "elapsed_ms": 4.8
+        },
+        {
+          "query": "想逛皇家园林和天坛",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SZ001",
+            "BJ003",
+            "CS001",
+            "BJ001",
+            "SC004"
+          ],
+          "elapsed_ms": 5.7
+        },
+        {
+          "query": "想带孩子玩过山车，最好不用排队",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CQ002",
+            "HS002",
+            "SH001",
+            "BJ002",
+            "ZJJ001"
+          ],
+          "elapsed_ms": 5.1
+        },
+        {
+          "query": "想玩主题乐园，顺便看看故宫",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ002",
+            "SH001",
+            "BJ001",
+            "NJ001",
+            "ZJJ002"
+          ],
+          "elapsed_ms": 4.7
+        },
+        {
+          "query": "想体验老北京生活，骑车逛巷子",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ003",
+            "BJ001",
+            "BJ002",
+            "SC003",
+            "XA001"
+          ],
+          "elapsed_ms": 6.2
+        },
+        {
+          "query": "想住四合院，晚上听戏",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ003",
+            "PY001",
+            "XA002",
+            "GZ002",
+            "BJ002"
+          ],
+          "elapsed_ms": 5.2
+        },
+        {
+          "query": "想带孩子看城堡和烟花",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ002",
+            "QD002",
+            "NMG001",
+            "SZ002",
+            "ZJJ002"
+          ],
+          "elapsed_ms": 4.6
+        },
+        {
+          "query": "想住乐园酒店，晚上看外滩",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SH001",
+            "SH002",
+            "BH001",
+            "HN002",
+            "QD001"
+          ],
+          "elapsed_ms": 5.8
+        },
+        {
+          "query": "想一次去三个江南城市看园林",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SZ001",
+            "GL002",
+            "SH002",
+            "SZ002",
+            "YN004"
+          ],
+          "elapsed_ms": 5.9
+        },
+        {
+          "query": "想看西湖和江南古镇",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HZ001",
+            "SH002",
+            "QH001",
+            "NJ002",
+            "QH002"
+          ],
+          "elapsed_ms": 5.7
+        },
+        {
+          "query": "想在海边潜水，住五星酒店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN001",
+            "HZ001",
+            "BH001",
+            "HN002",
+            "SH001"
+          ],
+          "elapsed_ms": 6.2
+        },
+        {
+          "query": "冬天想去热带海岛晒太阳",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD002",
+            "HRB002",
+            "CBS001",
+            "BH001",
+            "HN001"
+          ],
+          "elapsed_ms": 5.9
+        },
+        {
+          "query": "想环岛玩四天，吃海南鸡",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN002",
+            "HN001",
+            "HZ001",
+            "BH001",
+            "XM001"
+          ],
+          "elapsed_ms": 5.8
+        },
+        {
+          "query": "想逛骑楼老街和椰林",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN002",
+            "XM001",
+            "HS002",
+            "DL001",
+            "QD001"
+          ],
+          "elapsed_ms": 6.1
+        },
+        {
+          "query": "想去西藏看宫殿和圣湖",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QH001",
+            "XZ001",
+            "XZ002",
+            "QH002",
+            "HZ001"
+          ],
+          "elapsed_ms": 5.6
+        },
+        {
+          "query": "担心高反，想住供氧酒店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC001",
+            "XZ002",
+            "YN003",
+            "HS002",
+            "YN002"
+          ],
+          "elapsed_ms": 5.8
+        },
+        {
+          "query": "想挑战世界最高峰的大本营",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XZ002",
+            "SC002",
+            "CBS001",
+            "HRB002",
+            "HN001"
+          ],
+          "elapsed_ms": 6.8
+        },
+        {
+          "query": "想去绒布寺看珠峰日出",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XZ002",
+            "SC004",
+            "YN003",
+            "CBS001",
+            "DH001"
+          ],
+          "elapsed_ms": 4.8
+        },
+        {
+          "query": "想坐竹筏漂在江上，看梯田",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL001",
+            "CQ002",
+            "GL002",
+            "FH001",
+            "GZ001"
+          ],
+          "elapsed_ms": 4.7
+        },
+        {
+          "query": "想骑车逛田园，住江边",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "WY001",
+            "GZ002",
+            "CQ002",
+            "SZ001",
+            "GL001"
+          ],
+          "elapsed_ms": 5.8
+        },
+        {
+          "query": "想坐船看山水，三天短途",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL002",
+            "CQ002",
+            "QD001",
+            "YN004",
+            "HS002"
+          ],
+          "elapsed_ms": 5.5
+        },
+        {
+          "query": "想看溶洞和城市夜景",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CQ001",
+            "CBS001",
+            "GL002",
+            "QD001",
+            "GZ001"
+          ],
+          "elapsed_ms": 5.8
+        },
+        {
+          "query": "想看兵马俑，吃当地小吃",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA001",
+            "NJ001",
+            "SC003",
+            "XA002",
+            "PY001"
+          ],
+          "elapsed_ms": 6.1
+        },
+        {
+          "query": "想逛古城墙和博物馆",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA001",
+            "FH001",
+            "BJ002",
+            "XA002",
+            "NJ001"
+          ],
+          "elapsed_ms": 5.7
+        },
+        {
+          "query": "想挑战长空栈道",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "CBS001",
+            "SC001",
+            "CQ001",
+            "YN002"
+          ],
+          "elapsed_ms": 6.0
+        },
+        {
+          "query": "想爬华山，住古城",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "FH001",
+            "DL001",
+            "HS002",
+            "PY001"
+          ],
+          "elapsed_ms": 5.9
+        },
+        {
+          "query": "北京四天，预算三千五，想玩主题乐园",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "北京",
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ002",
+            "BJ003"
+          ],
+          "elapsed_ms": 50.6
+        },
+        {
+          "query": "带老人去北京，行程轻松点，不想爬山",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "北京",
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ002",
+            "BJ001",
+            "BJ003"
+          ],
+          "elapsed_ms": 6.1
+        },
+        {
+          "query": "成都周边三天，预算一千左右",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "成都",
+          "expected": [
+            "SC003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC003",
+            "SC004"
+          ],
+          "elapsed_ms": 6.6
+        },
+        {
+          "query": "西安想爬山，挑战一下",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "西安",
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "XA001"
+          ],
+          "elapsed_ms": 6.3
+        },
+        {
+          "query": "桂林想坐船看山水，三天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "桂林",
+          "expected": [
+            "GL002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL002"
+          ],
+          "elapsed_ms": 6.4
+        },
+        {
+          "query": "上海想玩五天，预算三千",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "上海",
+          "expected": [
+            "SH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SH002",
+            "SH001"
+          ],
+          "elapsed_ms": 7.1
+        },
+        {
+          "query": "三亚五天，预算五千以内",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "三亚",
+          "expected": [
+            "HN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN001"
+          ],
+          "elapsed_ms": 6.5
+        },
+        {
+          "query": "西安历史文化古迹",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "西安",
+          "expected": [
+            "XA001",
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA001",
+            "XA002"
+          ],
+          "elapsed_ms": 6.9
+        },
+        {
+          "query": "想带孩子去游乐园，但不想去迪士尼",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [
+            "SH001"
+          ],
+          "ranked": [
+            "SH001",
+            "BJ002",
+            "CQ002",
+            "SZ002",
+            "HS002"
+          ],
+          "elapsed_ms": 5.8
+        },
+        {
+          "query": "想冬天看冰雕和雪雕，晚上逛中央大街",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HRB001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HRB001",
+            "HRB002",
+            "BJ003",
+            "CBS001",
+            "FH001"
+          ],
+          "elapsed_ms": 5.5
+        },
+        {
+          "query": "想坐游轮看三峡，带父母不想爬山",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "CQ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CQ002",
+            "HS002",
+            "CQ001",
+            "GL002",
+            "ES001"
+          ],
+          "elapsed_ms": 6.1
+        },
+        {
+          "query": "想看北魏石窟和悬空寺，不去甘肃",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "DT001"
+          ],
+          "avoid": [
+            "DH001"
+          ],
+          "ranked": [
+            "DT001",
+            "DH001",
+            "DH002",
+            "XA002",
+            "XA001"
+          ],
+          "elapsed_ms": 5.4
+        },
+        {
+          "query": "想看瀑布，但不想去黄果树",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "PY001"
+          ],
+          "avoid": [
+            "GZ001"
+          ],
+          "ranked": [
+            "GZ001",
+            "HS002",
+            "HS001",
+            "FH001",
+            "CQ002"
+          ],
+          "elapsed_ms": 5.3
+        },
+        {
+          "query": "想在草原骑马住蒙古包",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "NMG001"
+          ],
+          "avoid": [
+            "XJ003"
+          ],
+          "ranked": [
+            "NMG001",
+            "XJ003",
+            "QH002",
+            "HRB002",
+            "XJ002"
+          ],
+          "elapsed_ms": 6.7
+        },
+        {
+          "query": "想泡温泉，顺便看雾凇漂流",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "CBS001"
+          ],
+          "avoid": [
+            "HRB002"
+          ],
+          "ranked": [
+            "CBS001",
+            "SC004",
+            "GL002",
+            "XM002",
+            "HS002"
+          ],
+          "elapsed_ms": 7.3
+        },
+        {
+          "query": "想体验苗族长桌宴和千户苗寨",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GZ002",
+            "NMG001",
+            "FH001",
+            "SC001",
+            "ZJJ002"
+          ],
+          "elapsed_ms": 7.5
+        },
+        {
+          "query": "想在海岛看火山岩和五彩滩",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "BH001"
+          ],
+          "avoid": [
+            "HN001"
+          ],
+          "ranked": [
+            "BH001",
+            "QD002",
+            "HN002",
+            "HN001",
+            "QD001"
+          ],
+          "elapsed_ms": 5.4
+        },
+        {
+          "query": "想逛清明上河园，看少林功夫",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "KF001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "KF001",
+            "SZ001",
+            "YN004",
+            "GL002",
+            "SZ002"
+          ],
+          "elapsed_ms": 4.8
+        },
+        {
+          "query": "想在海边看欧式建筑，喝原浆啤酒",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "QD001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD001",
+            "HN002",
+            "QD002",
+            "XM001",
+            "BH001"
+          ],
+          "elapsed_ms": 5.4
+        },
+        {
+          "query": "想走河西走廊，看七彩丹霞和嘉峪关",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "DH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "DH002",
+            "DH001",
+            "XA002",
+            "XA001",
+            "QH002"
+          ],
+          "elapsed_ms": 5.3
+        },
+        {
+          "query": "想去天空之镜拍照，环青海湖骑行",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "QH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QH001",
+            "QH002",
+            "XJ003",
+            "YN004",
+            "XJ002"
+          ],
+          "elapsed_ms": 4.7
+        },
+        {
+          "query": "想穿汉服逛古城，看龙门石窟",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "LY001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "LY001",
+            "FH001",
+            "XA001",
+            "DH001",
+            "XA002"
+          ],
+          "elapsed_ms": 5.1
+        },
+        {
+          "query": "想逛平遥古城和乔家大院，看壶口瀑布",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "PY001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "PY001",
+            "FH001",
+            "ZJJ002",
+            "HS002",
+            "XA001"
+          ],
+          "elapsed_ms": 5.7
+        },
+        {
+          "query": "想带孩子看恐龙，顺便逛苏州园林",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SZ002",
+            "SZ001",
+            "SH002",
+            "YN004",
+            "BJ002"
+          ],
+          "elapsed_ms": 4.8
+        },
+        {
+          "query": "想赏樱花，逛武汉大学和黄鹤楼",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "WH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "WH001",
+            "FH001",
+            "CS001",
+            "CQ001",
+            "NJ001"
+          ],
+          "elapsed_ms": 5.1
+        },
+        {
+          "query": "想吃小龙虾，周末去橘子洲",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "CS001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CS001",
+            "SH002",
+            "HZ001",
+            "GZ001",
+            "QZ001"
+          ],
+          "elapsed_ms": 5.7
+        },
+        {
+          "query": "想体验簪花围，逛泉州西街",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "QZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QZ001",
+            "QH002",
+            "XA001",
+            "FH001",
+            "GZ002"
+          ],
+          "elapsed_ms": 5.2
+        },
+        {
+          "query": "想去看兵马俑，顺便爬华山",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [
+            "XA001"
+          ],
+          "ranked": [
+            "XA002",
+            "XA001",
+            "SC004",
+            "LY001",
+            "FH001"
+          ],
+          "elapsed_ms": 5.1
+        },
+        {
+          "query": "想去婺源看油菜花，体验陶艺",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "WY001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "WY001",
+            "QZ001",
+            "FH001",
+            "NJ001",
+            "HS002"
+          ],
+          "elapsed_ms": 6.0
+        },
+        {
+          "query": "想从青岛去蓬莱阁看海",
+          "split": "test",
+          "type": "paraphrase",
+          "city": "青岛",
+          "expected": [
+            "QD002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD002",
+            "QD001"
+          ],
+          "elapsed_ms": 5.0
+        },
+        {
+          "query": "想去西双版纳过泼水节",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN003",
+            "CQ002",
+            "SC001",
+            "GZ001",
+            "KF001"
+          ],
+          "elapsed_ms": 4.7
+        },
+        {
+          "query": "想去长白山看天池，住温泉酒店",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "CBS001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CBS001",
+            "HRB002",
+            "XJ001",
+            "HS002",
+            "BJ001"
+          ],
+          "elapsed_ms": 5.5
+        },
+        {
+          "query": "杭州四天，预算两千五，想去西湖和千岛湖",
+          "split": "test",
+          "type": "filter",
+          "city": "杭州",
+          "expected": [
+            "HZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HZ001"
+          ],
+          "elapsed_ms": 5.1
+        },
+        {
+          "query": "厦门三天，预算两千以内，想看海吃小吃",
+          "split": "test",
+          "type": "filter",
+          "city": "厦门",
+          "expected": [
+            "XM001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XM001"
+          ],
+          "elapsed_ms": 4.8
+        },
+        {
+          "query": "张家界四天，预算两千五，想看玻璃栈道",
+          "split": "test",
+          "type": "filter",
+          "city": "张家界",
+          "expected": [
+            "ZJJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "ZJJ001"
+          ],
+          "elapsed_ms": 6.5
+        },
+        {
+          "query": "哈尔滨三天，预算两千五，想看冰雕",
+          "split": "test",
+          "type": "filter",
+          "city": "哈尔滨",
+          "expected": [
+            "HRB001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HRB001"
+          ],
+          "elapsed_ms": 5.9
+        },
+        {
+          "query": "敦煌四天，预算四千，想看莫高窟",
+          "split": "test",
+          "type": "filter",
+          "city": "敦煌",
+          "expected": [
+            "DH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "DH001"
+          ],
+          "elapsed_ms": 6.2
+        },
+        {
+          "query": "成都出发，五天，预算三千，想去九寨沟",
+          "split": "test",
+          "type": "filter",
+          "city": "成都",
+          "expected": [
+            "SC001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC001",
+            "SC003",
+            "SC004"
+          ],
+          "elapsed_ms": 7.9
+        },
+        {
+          "query": "昆明三天，预算一千五，想看石林",
+          "split": "test",
+          "type": "filter",
+          "city": "昆明",
+          "expected": [
+            "YN004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN004"
+          ],
+          "elapsed_ms": 5.8
+        },
+        {
+          "query": "黄山四天，预算两千五，想看云海和宏村",
+          "split": "test",
+          "type": "filter",
+          "city": "黄山",
+          "expected": [
+            "HS001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HS001",
+            "HS002"
+          ],
+          "elapsed_ms": 6.0
+        },
+        {
+          "query": "南京三天，预算一千五，想去夫子庙",
+          "split": "test",
+          "type": "filter",
+          "city": "南京",
+          "expected": [
+            "NJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "NJ001"
+          ],
+          "elapsed_ms": 5.8
+        },
+        {
+          "query": "青岛三天，预算一千八，想喝啤酒看海",
+          "split": "test",
+          "type": "filter",
+          "city": "青岛",
+          "expected": [
+            "QD001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD001"
+          ],
+          "elapsed_ms": 5.5
+        },
+        {
+          "query": "大理四天，预算两千，想环洱海",
+          "split": "test",
+          "type": "filter",
+          "city": "大理",
+          "expected": [
+            "DL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "DL001"
+          ],
+          "elapsed_ms": 6.6
+        },
+        {
+          "query": "桂林四天，预算两千，想看梯田",
+          "split": "test",
+          "type": "filter",
+          "city": "桂林",
+          "expected": [
+            "GL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL001",
+            "GL002"
+          ],
+          "elapsed_ms": 5.6
+        },
+        {
+          "query": "西安四天，预算两千，想挑战长空栈道",
+          "split": "test",
+          "type": "filter",
+          "city": "西安",
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "XA001"
+          ],
+          "elapsed_ms": 5.4
+        },
+        {
+          "query": "北京两天，预算一千，想体验胡同",
+          "split": "test",
+          "type": "filter",
+          "city": "北京",
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ003"
+          ],
+          "elapsed_ms": 6.0
+        }
+      ]
+    },
+    "bm25": {
+      "summary": {
+        "mode": "bm25",
+        "queries": 88,
+        "recall@5": 0.9432,
+        "mrr@10": 0.8883,
+        "ndcg@5": 0.9021,
+        "avg_latency_ms": 0.6,
+        "avoid_rate": 0.1429
+      },
+      "failures": [
+        {
+          "query": "想带孩子玩过山车，最好不用排队",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "top5": [
+            "CQ002",
+            "SC002",
+            "SH001",
+            "YN003",
+            "YN004"
+          ]
+        },
+        {
+          "query": "想带孩子看城堡和烟花",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH001"
+          ],
+          "avoid": [],
+          "top5": [
+            "QD002",
+            "ZJJ002",
+            "QH002",
+            "QH001",
+            "YN003"
+          ]
+        },
+        {
+          "query": "想看西湖和江南古镇",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH002"
+          ],
+          "avoid": [],
+          "top5": [
+            "NJ002",
+            "SZ001",
+            "GZ002",
+            "YN001",
+            "HZ001"
+          ]
+        },
+        {
+          "query": "想去西藏看宫殿和圣湖",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ001"
+          ],
+          "avoid": [],
+          "top5": [
+            "QH001",
+            "HZ001",
+            "SH002",
+            "BJ001",
+            "HS001"
+          ]
+        },
+        {
+          "query": "想带孩子去游乐园，但不想去迪士尼",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [
+            "SH001"
+          ],
+          "top5": [
+            "SH001",
+            "YN003",
+            "CQ002",
+            "SC004",
+            "HN001"
+          ]
+        }
+      ],
+      "splits": {
+        "dev": {
+          "summary": {
+            "mode": "bm25",
+            "queries": 50,
+            "recall@5": 0.92,
+            "mrr@10": 0.8333,
+            "ndcg@5": 0.8551,
+            "avg_latency_ms": 0.6,
+            "avoid_rate": null
+          },
+          "failures": [
+            {
+              "query": "想带孩子玩过山车，最好不用排队",
+              "split": "dev",
+              "type": "paraphrase",
+              "city": null,
+              "expected": [
+                "BJ002"
+              ],
+              "avoid": [],
+              "top5": [
+                "CQ002",
+                "SC002",
+                "SH001",
+                "YN003",
+                "YN004"
+              ]
+            },
+            {
+              "query": "想带孩子看城堡和烟花",
+              "split": "dev",
+              "type": "paraphrase",
+              "city": null,
+              "expected": [
+                "SH001"
+              ],
+              "avoid": [],
+              "top5": [
+                "QD002",
+                "ZJJ002",
+                "QH002",
+                "QH001",
+                "YN003"
+              ]
+            },
+            {
+              "query": "想看西湖和江南古镇",
+              "split": "dev",
+              "type": "paraphrase",
+              "city": null,
+              "expected": [
+                "SH002"
+              ],
+              "avoid": [],
+              "top5": [
+                "NJ002",
+                "SZ001",
+                "GZ002",
+                "YN001",
+                "HZ001"
+              ]
+            },
+            {
+              "query": "想去西藏看宫殿和圣湖",
+              "split": "dev",
+              "type": "paraphrase",
+              "city": null,
+              "expected": [
+                "XZ001"
+              ],
+              "avoid": [],
+              "top5": [
+                "QH001",
+                "HZ001",
+                "SH002",
+                "BJ001",
+                "HS001"
+              ]
+            }
+          ]
+        },
+        "test": {
+          "summary": {
+            "mode": "bm25",
+            "queries": 38,
+            "recall@5": 0.9737,
+            "mrr@10": 0.9605,
+            "ndcg@5": 0.964,
+            "avg_latency_ms": 0.5,
+            "avoid_rate": 0.1429
+          },
+          "failures": [
+            {
+              "query": "想带孩子去游乐园，但不想去迪士尼",
+              "split": "test",
+              "type": "hard_negative",
+              "city": null,
+              "expected": [
+                "BJ002"
+              ],
+              "avoid": [
+                "SH001"
+              ],
+              "top5": [
+                "SH001",
+                "YN003",
+                "CQ002",
+                "SC004",
+                "HN001"
+              ]
+            }
+          ]
+        }
+      },
+      "records": [
+        {
+          "query": "想去云南玩六天，最好机票和酒店都包了",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN001",
+            "SC001",
+            "HN001",
+            "SC004",
+            "XZ001"
+          ],
+          "elapsed_ms": 3.0
+        },
+        {
+          "query": "想逛丽江古城和洱海，不想被带去购物店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN001",
+            "DL001",
+            "CQ002",
+            "FH001",
+            "YN002"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想徒步峡谷，看看雪山日出",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN002",
+            "ES001",
+            "CBS001",
+            "SC004",
+            "HS001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想体验藏族寺庙和高原湖泊，五天左右",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QH001",
+            "SC001",
+            "YN002",
+            "NJ002",
+            "GZ002"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想带孩子看大象和热带植物",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN003",
+            "HN001",
+            "CQ002",
+            "WH001",
+            "HS002"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想参加泼水节，住有特色的酒店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN003",
+            "GZ001",
+            "XA002",
+            "YN002",
+            "SZ001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "去昆明周边看石林和湖，三天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN004",
+            "KF001",
+            "HS001",
+            "SZ001",
+            "QH001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "冬天想去昆明喂海鸥",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN004",
+            "QD002",
+            "CBS001",
+            "SH001",
+            "HS001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想去四川看彩色的水池和瀑布",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GZ001",
+            "CBS001",
+            "PY001",
+            "SC001",
+            "FH001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想体验藏族羌族风情，从成都出发五天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC001",
+            "GZ002",
+            "SC002",
+            "SC003",
+            "SC004"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想走一条高原摄影线路，拍神山和海子",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC002",
+            "XJ002",
+            "QH001",
+            "QH002",
+            "DH002"
+          ],
+          "elapsed_ms": 0.7
+        },
+        {
+          "query": "想拍雪山倒影和五色海",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC002",
+            "YN002",
+            "YN001",
+            "BJ002",
+            "HRB002"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想去成都吃火锅串串，逛老街",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC003",
+            "BH001",
+            "HS002",
+            "SC002",
+            "SC004"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想看大熊猫，顺便去都江堰",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC003",
+            "SC004",
+            "ZJJ002",
+            "SC002",
+            "YN001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想爬金顶看云海，两天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC004",
+            "HS001",
+            "LY001",
+            "DT001",
+            "QH001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想看大佛，住山上等日出",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC004",
+            "HS001",
+            "SZ002",
+            "XZ002",
+            "KF001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "第一次去北京，想看故宫和长城",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ001",
+            "BJ002",
+            "BJ003",
+            "DT001",
+            "ZJJ002"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想逛皇家园林和天坛",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ001",
+            "ZJJ001",
+            "SZ001",
+            "ZJJ002",
+            "SH002"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想带孩子玩过山车，最好不用排队",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CQ002",
+            "SC002",
+            "SH001",
+            "YN003",
+            "YN004"
+          ],
+          "elapsed_ms": 0.8
+        },
+        {
+          "query": "想玩主题乐园，顺便看看故宫",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SH001",
+            "BJ001",
+            "BJ002",
+            "YN003",
+            "SC004"
+          ],
+          "elapsed_ms": 0.7
+        },
+        {
+          "query": "想体验老北京生活，骑车逛巷子",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ003",
+            "NJ002",
+            "BJ002",
+            "BJ001",
+            "NJ001"
+          ],
+          "elapsed_ms": 0.7
+        },
+        {
+          "query": "想住四合院，晚上听戏",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ003",
+            "SH001",
+            "YN003",
+            "CQ002",
+            "SH002"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想带孩子看城堡和烟花",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD002",
+            "ZJJ002",
+            "QH002",
+            "QH001",
+            "YN003"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想住乐园酒店，晚上看外滩",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SH001",
+            "SH002",
+            "SC004",
+            "KF001",
+            "SZ001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想一次去三个江南城市看园林",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SZ001",
+            "ZJJ002",
+            "HN001",
+            "SH002",
+            "KF001"
+          ],
+          "elapsed_ms": 0.7
+        },
+        {
+          "query": "想看西湖和江南古镇",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "NJ002",
+            "SZ001",
+            "GZ002",
+            "YN001",
+            "HZ001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想在海边潜水，住五星酒店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN001",
+            "QD001",
+            "SH002",
+            "BJ001",
+            "SC001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "冬天想去热带海岛晒太阳",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN001",
+            "YN003",
+            "QD002",
+            "BH001",
+            "CBS001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想环岛玩四天，吃海南鸡",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD001",
+            "HN002",
+            "BH001",
+            "XM001",
+            "XM002"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想逛骑楼老街和椰林",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN002",
+            "HS002",
+            "BH001",
+            "GL001",
+            "XA001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想去西藏看宫殿和圣湖",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QH001",
+            "HZ001",
+            "SH002",
+            "BJ001",
+            "HS001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "担心高反，想住供氧酒店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XZ001",
+            "HZ001",
+            "SC001",
+            "SC003",
+            "SH002"
+          ],
+          "elapsed_ms": 0.7
+        },
+        {
+          "query": "想挑战世界最高峰的大本营",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XZ002",
+            "HRB001",
+            "YN004",
+            "XM002",
+            "SC002"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想去绒布寺看珠峰日出",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XZ002",
+            "SC004",
+            "HS001",
+            "GZ001",
+            "GL002"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想坐竹筏漂在江上，看梯田",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL001",
+            "XM002",
+            "WY001",
+            "SH001",
+            "KF001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想骑车逛田园，住江边",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL001",
+            "WY001",
+            "SZ001",
+            "WH001",
+            "HN002"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想坐船看山水，三天短途",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL002",
+            "ZJJ002",
+            "CS001",
+            "HN001",
+            "CQ002"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想看溶洞和城市夜景",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL002",
+            "CQ001",
+            "ZJJ002",
+            "FH001",
+            "DH001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想看兵马俑，吃当地小吃",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA001",
+            "XA002",
+            "NMG001",
+            "GZ001",
+            "CS001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想逛古城墙和博物馆",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA001",
+            "WH001",
+            "QD001",
+            "NJ001",
+            "PY001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想挑战长空栈道",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "XZ002",
+            "ZJJ001",
+            "DL001",
+            "GZ002"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想爬华山，住古城",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "PY001",
+            "FH001",
+            "XA001",
+            "ZJJ002"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "北京四天，预算三千五，想玩主题乐园",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "北京",
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ003",
+            "BJ002"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "带老人去北京，行程轻松点，不想爬山",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "北京",
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ003",
+            "BJ002",
+            "BJ001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "成都周边三天，预算一千左右",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "成都",
+          "expected": [
+            "SC003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC003",
+            "SC004"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "西安想爬山，挑战一下",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "西安",
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "XA001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "桂林想坐船看山水，三天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "桂林",
+          "expected": [
+            "GL002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL002"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "上海想玩五天，预算三千",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "上海",
+          "expected": [
+            "SH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SH001",
+            "SH002"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "三亚五天，预算五千以内",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "三亚",
+          "expected": [
+            "HN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "西安历史文化古迹",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "西安",
+          "expected": [
+            "XA001",
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA001",
+            "XA002"
+          ],
+          "elapsed_ms": 0.4
+        },
+        {
+          "query": "想带孩子去游乐园，但不想去迪士尼",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [
+            "SH001"
+          ],
+          "ranked": [
+            "SH001",
+            "YN003",
+            "CQ002",
+            "SC004",
+            "HN001"
+          ],
+          "elapsed_ms": 0.8
+        },
+        {
+          "query": "想冬天看冰雕和雪雕，晚上逛中央大街",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HRB001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HRB001",
+            "HRB002",
+            "CBS001",
+            "SH001",
+            "KF001"
+          ],
+          "elapsed_ms": 0.7
+        },
+        {
+          "query": "想坐游轮看三峡，带父母不想爬山",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "CQ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CQ002",
+            "HS002",
+            "ES001",
+            "HN001",
+            "YN003"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想看北魏石窟和悬空寺，不去甘肃",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "DT001"
+          ],
+          "avoid": [
+            "DH001"
+          ],
+          "ranked": [
+            "DT001",
+            "LY001",
+            "QH001",
+            "DH001",
+            "HS001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想看瀑布，但不想去黄果树",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "PY001"
+          ],
+          "avoid": [
+            "GZ001"
+          ],
+          "ranked": [
+            "GZ001",
+            "PY001",
+            "CBS001",
+            "FH001",
+            "HS001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想在草原骑马住蒙古包",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "NMG001"
+          ],
+          "avoid": [
+            "XJ003"
+          ],
+          "ranked": [
+            "NMG001",
+            "XJ003",
+            "QH002",
+            "XA001",
+            "DL001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想泡温泉，顺便看雾凇漂流",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "CBS001"
+          ],
+          "avoid": [
+            "HRB002"
+          ],
+          "ranked": [
+            "CBS001",
+            "HRB002",
+            "HS002",
+            "HN002",
+            "XM002"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想体验苗族长桌宴和千户苗寨",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GZ002",
+            "ZJJ002",
+            "BJ003",
+            "QD002",
+            "NJ002"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想在海岛看火山岩和五彩滩",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "BH001"
+          ],
+          "avoid": [
+            "HN001"
+          ],
+          "ranked": [
+            "BH001",
+            "XJ002",
+            "QD002",
+            "QD001",
+            "SC001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想逛清明上河园，看少林功夫",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "KF001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "KF001",
+            "SH001",
+            "SH002",
+            "YN004",
+            "NJ001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想在海边看欧式建筑，喝原浆啤酒",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "QD001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD001",
+            "HS001",
+            "XM001",
+            "GL001",
+            "QD002"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想走河西走廊，看七彩丹霞和嘉峪关",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "DH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "DH002",
+            "BH001",
+            "GZ001",
+            "NJ002",
+            "KF001"
+          ],
+          "elapsed_ms": 0.7
+        },
+        {
+          "query": "想去天空之镜拍照，环青海湖骑行",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "QH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QH001",
+            "QH002",
+            "FH001",
+            "XM001",
+            "DL001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想穿汉服逛古城，看龙门石窟",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "LY001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "LY001",
+            "DT001",
+            "FH001",
+            "ZJJ002",
+            "PY001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想逛平遥古城和乔家大院，看壶口瀑布",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "PY001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "PY001",
+            "GZ001",
+            "FH001",
+            "ZJJ002",
+            "CBS001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想带孩子看恐龙，顺便逛苏州园林",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SZ002",
+            "SZ001",
+            "SH002",
+            "YN003",
+            "HN001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想赏樱花，逛武汉大学和黄鹤楼",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "WH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "WH001",
+            "CQ001",
+            "LY001",
+            "HS001",
+            "HS002"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想吃小龙虾，周末去橘子洲",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "CS001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CS001",
+            "GZ001",
+            "HZ001",
+            "BH001",
+            "SZ001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "想体验簪花围，逛泉州西街",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "QZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QZ001",
+            "NJ002",
+            "XA001",
+            "SH002",
+            "DH001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想去看兵马俑，顺便爬华山",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [
+            "XA001"
+          ],
+          "ranked": [
+            "XA002",
+            "XA001",
+            "CQ002",
+            "QD002",
+            "NMG001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想去婺源看油菜花，体验陶艺",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "WY001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "WY001",
+            "QH002",
+            "QH001",
+            "QZ001",
+            "NJ002"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想从青岛去蓬莱阁看海",
+          "split": "test",
+          "type": "paraphrase",
+          "city": "青岛",
+          "expected": [
+            "QD002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD002",
+            "QD001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想去西双版纳过泼水节",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN003",
+            "YN004",
+            "SH002",
+            "XZ001",
+            "XJ002"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "想去长白山看天池，住温泉酒店",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "CBS001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CBS001",
+            "HS002",
+            "HRB002",
+            "ZJJ002",
+            "XJ001"
+          ],
+          "elapsed_ms": 0.6
+        },
+        {
+          "query": "杭州四天，预算两千五，想去西湖和千岛湖",
+          "split": "test",
+          "type": "filter",
+          "city": "杭州",
+          "expected": [
+            "HZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HZ001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "厦门三天，预算两千以内，想看海吃小吃",
+          "split": "test",
+          "type": "filter",
+          "city": "厦门",
+          "expected": [
+            "XM001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XM001"
+          ],
+          "elapsed_ms": 0.4
+        },
+        {
+          "query": "张家界四天，预算两千五，想看玻璃栈道",
+          "split": "test",
+          "type": "filter",
+          "city": "张家界",
+          "expected": [
+            "ZJJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "ZJJ001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "哈尔滨三天，预算两千五，想看冰雕",
+          "split": "test",
+          "type": "filter",
+          "city": "哈尔滨",
+          "expected": [
+            "HRB001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HRB001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "敦煌四天，预算四千，想看莫高窟",
+          "split": "test",
+          "type": "filter",
+          "city": "敦煌",
+          "expected": [
+            "DH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "DH001"
+          ],
+          "elapsed_ms": 0.4
+        },
+        {
+          "query": "成都出发，五天，预算三千，想去九寨沟",
+          "split": "test",
+          "type": "filter",
+          "city": "成都",
+          "expected": [
+            "SC001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC001",
+            "SC003",
+            "SC004"
+          ],
+          "elapsed_ms": 0.4
+        },
+        {
+          "query": "昆明三天，预算一千五，想看石林",
+          "split": "test",
+          "type": "filter",
+          "city": "昆明",
+          "expected": [
+            "YN004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN004"
+          ],
+          "elapsed_ms": 0.4
+        },
+        {
+          "query": "黄山四天，预算两千五，想看云海和宏村",
+          "split": "test",
+          "type": "filter",
+          "city": "黄山",
+          "expected": [
+            "HS001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HS001",
+            "HS002"
+          ],
+          "elapsed_ms": 0.4
+        },
+        {
+          "query": "南京三天，预算一千五，想去夫子庙",
+          "split": "test",
+          "type": "filter",
+          "city": "南京",
+          "expected": [
+            "NJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "NJ001"
+          ],
+          "elapsed_ms": 0.4
+        },
+        {
+          "query": "青岛三天，预算一千八，想喝啤酒看海",
+          "split": "test",
+          "type": "filter",
+          "city": "青岛",
+          "expected": [
+            "QD001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD001"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "大理四天，预算两千，想环洱海",
+          "split": "test",
+          "type": "filter",
+          "city": "大理",
+          "expected": [
+            "DL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "DL001"
+          ],
+          "elapsed_ms": 0.4
+        },
+        {
+          "query": "桂林四天，预算两千，想看梯田",
+          "split": "test",
+          "type": "filter",
+          "city": "桂林",
+          "expected": [
+            "GL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL001",
+            "GL002"
+          ],
+          "elapsed_ms": 0.5
+        },
+        {
+          "query": "西安四天，预算两千，想挑战长空栈道",
+          "split": "test",
+          "type": "filter",
+          "city": "西安",
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "XA001"
+          ],
+          "elapsed_ms": 0.4
+        },
+        {
+          "query": "北京两天，预算一千，想体验胡同",
+          "split": "test",
+          "type": "filter",
+          "city": "北京",
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ003"
+          ],
+          "elapsed_ms": 0.5
+        }
+      ]
+    },
+    "hybrid": {
+      "summary": {
+        "mode": "hybrid",
+        "queries": 88,
+        "recall@5": 0.9545,
+        "mrr@10": 0.8678,
+        "ndcg@5": 0.8901,
+        "avg_latency_ms": 6.9,
+        "avoid_rate": 0.0
+      },
+      "failures": [
+        {
+          "query": "想拍雪山倒影和五色海",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC002"
+          ],
+          "avoid": [],
+          "top5": [
+            "BH001",
+            "HRB002",
+            "YN002",
+            "CBS001",
+            "XJ002"
+          ]
+        },
+        {
+          "query": "想带孩子玩过山车，最好不用排队",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "top5": [
+            "CQ002",
+            "SH001",
+            "HS002",
+            "YN001",
+            "ZJJ001"
+          ]
+        },
+        {
+          "query": "想带孩子看城堡和烟花",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH001"
+          ],
+          "avoid": [],
+          "top5": [
+            "QD002",
+            "ZJJ002",
+            "BJ002",
+            "HRB001",
+            "NMG001"
+          ]
+        },
+        {
+          "query": "想带孩子去游乐园，但不想去迪士尼",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [
+            "SH001"
+          ],
+          "top5": [
+            "SH001",
+            "CQ002",
+            "SZ002",
+            "HS002",
+            "ZJJ001"
+          ]
+        }
+      ],
+      "splits": {
+        "dev": {
+          "summary": {
+            "mode": "hybrid",
+            "queries": 50,
+            "recall@5": 0.94,
+            "mrr@10": 0.8033,
+            "ndcg@5": 0.8388,
+            "avg_latency_ms": 6.8,
+            "avoid_rate": null
+          },
+          "failures": [
+            {
+              "query": "想拍雪山倒影和五色海",
+              "split": "dev",
+              "type": "paraphrase",
+              "city": null,
+              "expected": [
+                "SC002"
+              ],
+              "avoid": [],
+              "top5": [
+                "BH001",
+                "HRB002",
+                "YN002",
+                "CBS001",
+                "XJ002"
+              ]
+            },
+            {
+              "query": "想带孩子玩过山车，最好不用排队",
+              "split": "dev",
+              "type": "paraphrase",
+              "city": null,
+              "expected": [
+                "BJ002"
+              ],
+              "avoid": [],
+              "top5": [
+                "CQ002",
+                "SH001",
+                "HS002",
+                "YN001",
+                "ZJJ001"
+              ]
+            },
+            {
+              "query": "想带孩子看城堡和烟花",
+              "split": "dev",
+              "type": "paraphrase",
+              "city": null,
+              "expected": [
+                "SH001"
+              ],
+              "avoid": [],
+              "top5": [
+                "QD002",
+                "ZJJ002",
+                "BJ002",
+                "HRB001",
+                "NMG001"
+              ]
+            }
+          ]
+        },
+        "test": {
+          "summary": {
+            "mode": "hybrid",
+            "queries": 38,
+            "recall@5": 0.9737,
+            "mrr@10": 0.9526,
+            "ndcg@5": 0.9575,
+            "avg_latency_ms": 7.1,
+            "avoid_rate": 0.0
+          },
+          "failures": [
+            {
+              "query": "想带孩子去游乐园，但不想去迪士尼",
+              "split": "test",
+              "type": "hard_negative",
+              "city": null,
+              "expected": [
+                "BJ002"
+              ],
+              "avoid": [
+                "SH001"
+              ],
+              "top5": [
+                "SH001",
+                "CQ002",
+                "SZ002",
+                "HS002",
+                "ZJJ001"
+              ]
+            }
+          ]
+        }
+      },
+      "records": [
+        {
+          "query": "想去云南玩六天，最好机票和酒店都包了",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN001",
+            "XZ001",
+            "SC001",
+            "HN001",
+            "YN004"
+          ],
+          "elapsed_ms": 9.4
+        },
+        {
+          "query": "想逛丽江古城和洱海，不想被带去购物店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN001",
+            "DL001",
+            "YN002",
+            "FH001",
+            "QZ001"
+          ],
+          "elapsed_ms": 7.6
+        },
+        {
+          "query": "想徒步峡谷，看看雪山日出",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN002",
+            "ES001",
+            "HS001",
+            "CBS001",
+            "SC004"
+          ],
+          "elapsed_ms": 7.0
+        },
+        {
+          "query": "想体验藏族寺庙和高原湖泊，五天左右",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QH001",
+            "YN002",
+            "XZ002",
+            "XZ001",
+            "QH002"
+          ],
+          "elapsed_ms": 8.1
+        },
+        {
+          "query": "想带孩子看大象和热带植物",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN003",
+            "HS002",
+            "NMG001",
+            "HN001",
+            "BJ002"
+          ],
+          "elapsed_ms": 7.1
+        },
+        {
+          "query": "想参加泼水节，住有特色的酒店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN003",
+            "GZ001",
+            "SZ001",
+            "SH002",
+            "HN001"
+          ],
+          "elapsed_ms": 7.1
+        },
+        {
+          "query": "去昆明周边看石林和湖，三天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN004",
+            "QH001",
+            "KF001",
+            "SZ001",
+            "HZ001"
+          ],
+          "elapsed_ms": 7.5
+        },
+        {
+          "query": "冬天想去昆明喂海鸥",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN004",
+            "QD002",
+            "CBS001",
+            "HN002",
+            "NMG001"
+          ],
+          "elapsed_ms": 7.2
+        },
+        {
+          "query": "想去四川看彩色的水池和瀑布",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GZ001",
+            "SC001",
+            "CBS001",
+            "FH001",
+            "SC002"
+          ],
+          "elapsed_ms": 7.7
+        },
+        {
+          "query": "想体验藏族羌族风情，从成都出发五天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC001",
+            "SC003",
+            "SC002",
+            "XJ001",
+            "YN003"
+          ],
+          "elapsed_ms": 7.3
+        },
+        {
+          "query": "想走一条高原摄影线路，拍神山和海子",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC002",
+            "XJ002",
+            "QH002",
+            "QH001",
+            "HN002"
+          ],
+          "elapsed_ms": 7.2
+        },
+        {
+          "query": "想拍雪山倒影和五色海",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BH001",
+            "HRB002",
+            "YN002",
+            "CBS001",
+            "XJ002"
+          ],
+          "elapsed_ms": 6.4
+        },
+        {
+          "query": "想去成都吃火锅串串，逛老街",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC003",
+            "SC004",
+            "CQ001",
+            "HS002",
+            "SC002"
+          ],
+          "elapsed_ms": 7.2
+        },
+        {
+          "query": "想看大熊猫，顺便去都江堰",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC003",
+            "SC004",
+            "SC002",
+            "WH001",
+            "ES001"
+          ],
+          "elapsed_ms": 7.6
+        },
+        {
+          "query": "想爬金顶看云海，两天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC004",
+            "HS001",
+            "QD002",
+            "HN001",
+            "CBS001"
+          ],
+          "elapsed_ms": 7.5
+        },
+        {
+          "query": "想看大佛，住山上等日出",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC004",
+            "HS001",
+            "XZ002",
+            "ZJJ002",
+            "DT001"
+          ],
+          "elapsed_ms": 7.2
+        },
+        {
+          "query": "第一次去北京，想看故宫和长城",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ001",
+            "BJ002",
+            "BJ003",
+            "CBS001",
+            "XA002"
+          ],
+          "elapsed_ms": 6.1
+        },
+        {
+          "query": "想逛皇家园林和天坛",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SZ001",
+            "BJ001",
+            "KF001",
+            "WH001",
+            "CQ001"
+          ],
+          "elapsed_ms": 6.9
+        },
+        {
+          "query": "想带孩子玩过山车，最好不用排队",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CQ002",
+            "SH001",
+            "HS002",
+            "YN001",
+            "ZJJ001"
+          ],
+          "elapsed_ms": 6.6
+        },
+        {
+          "query": "想玩主题乐园，顺便看看故宫",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SH001",
+            "BJ002",
+            "BJ001",
+            "ZJJ002",
+            "XA002"
+          ],
+          "elapsed_ms": 6.3
+        },
+        {
+          "query": "想体验老北京生活，骑车逛巷子",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ003",
+            "BJ001",
+            "BJ002",
+            "SC003",
+            "XA001"
+          ],
+          "elapsed_ms": 6.8
+        },
+        {
+          "query": "想住四合院，晚上听戏",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ003",
+            "YN003",
+            "PY001",
+            "BJ002",
+            "BJ001"
+          ],
+          "elapsed_ms": 6.2
+        },
+        {
+          "query": "想带孩子看城堡和烟花",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD002",
+            "ZJJ002",
+            "BJ002",
+            "HRB001",
+            "NMG001"
+          ],
+          "elapsed_ms": 6.8
+        },
+        {
+          "query": "想住乐园酒店，晚上看外滩",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SH001",
+            "SH002",
+            "BH001",
+            "QD001",
+            "HS001"
+          ],
+          "elapsed_ms": 6.4
+        },
+        {
+          "query": "想一次去三个江南城市看园林",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SZ001",
+            "SH002",
+            "KF001",
+            "CQ002",
+            "YN004"
+          ],
+          "elapsed_ms": 6.3
+        },
+        {
+          "query": "想看西湖和江南古镇",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "NJ002",
+            "HZ001",
+            "SH002",
+            "SZ001",
+            "GZ002"
+          ],
+          "elapsed_ms": 7.3
+        },
+        {
+          "query": "想在海边潜水，住五星酒店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN001",
+            "QD001",
+            "HN002",
+            "SH002",
+            "BH001"
+          ],
+          "elapsed_ms": 6.4
+        },
+        {
+          "query": "冬天想去热带海岛晒太阳",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD002",
+            "HN001",
+            "CBS001",
+            "BH001",
+            "QD001"
+          ],
+          "elapsed_ms": 7.0
+        },
+        {
+          "query": "想环岛玩四天，吃海南鸡",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN002",
+            "BH001",
+            "HN001",
+            "XM001",
+            "QD002"
+          ],
+          "elapsed_ms": 6.4
+        },
+        {
+          "query": "想逛骑楼老街和椰林",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN002",
+            "HS002",
+            "XM001",
+            "QH001",
+            "BH001"
+          ],
+          "elapsed_ms": 6.0
+        },
+        {
+          "query": "想去西藏看宫殿和圣湖",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QH001",
+            "HZ001",
+            "XZ001",
+            "QH002",
+            "YN002"
+          ],
+          "elapsed_ms": 7.0
+        },
+        {
+          "query": "担心高反，想住供氧酒店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC001",
+            "XZ001",
+            "HZ001",
+            "XZ002",
+            "YN002"
+          ],
+          "elapsed_ms": 6.0
+        },
+        {
+          "query": "想挑战世界最高峰的大本营",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XZ002",
+            "SC002",
+            "HRB001",
+            "CBS001",
+            "ZJJ001"
+          ],
+          "elapsed_ms": 6.8
+        },
+        {
+          "query": "想去绒布寺看珠峰日出",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XZ002",
+            "SC004",
+            "GZ001",
+            "CBS001",
+            "KF001"
+          ],
+          "elapsed_ms": 7.0
+        },
+        {
+          "query": "想坐竹筏漂在江上，看梯田",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL001",
+            "CQ002",
+            "XM002",
+            "WY001",
+            "GL002"
+          ],
+          "elapsed_ms": 6.2
+        },
+        {
+          "query": "想骑车逛田园，住江边",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "WY001",
+            "GL001",
+            "SZ001",
+            "WH001",
+            "HN002"
+          ],
+          "elapsed_ms": 7.0
+        },
+        {
+          "query": "想坐船看山水，三天短途",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL002",
+            "CQ002",
+            "HN001",
+            "SZ001",
+            "CQ001"
+          ],
+          "elapsed_ms": 6.6
+        },
+        {
+          "query": "想看溶洞和城市夜景",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CQ001",
+            "GL002",
+            "DH001",
+            "FH001",
+            "GZ001"
+          ],
+          "elapsed_ms": 7.3
+        },
+        {
+          "query": "想看兵马俑，吃当地小吃",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA001",
+            "XA002",
+            "NJ001",
+            "SC003",
+            "KF001"
+          ],
+          "elapsed_ms": 6.8
+        },
+        {
+          "query": "想逛古城墙和博物馆",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA001",
+            "FH001",
+            "NJ001",
+            "PY001",
+            "XA002"
+          ],
+          "elapsed_ms": 6.2
+        },
+        {
+          "query": "想挑战长空栈道",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "CBS001",
+            "XZ002",
+            "ZJJ001",
+            "SC004"
+          ],
+          "elapsed_ms": 6.9
+        },
+        {
+          "query": "想爬华山，住古城",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "FH001",
+            "PY001",
+            "DL001",
+            "XA001"
+          ],
+          "elapsed_ms": 6.1
+        },
+        {
+          "query": "北京四天，预算三千五，想玩主题乐园",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "北京",
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ002",
+            "BJ003"
+          ],
+          "elapsed_ms": 6.8
+        },
+        {
+          "query": "带老人去北京，行程轻松点，不想爬山",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "北京",
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ002",
+            "BJ003",
+            "BJ001"
+          ],
+          "elapsed_ms": 5.8
+        },
+        {
+          "query": "成都周边三天，预算一千左右",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "成都",
+          "expected": [
+            "SC003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC003",
+            "SC004"
+          ],
+          "elapsed_ms": 5.6
+        },
+        {
+          "query": "西安想爬山，挑战一下",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "西安",
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "XA001"
+          ],
+          "elapsed_ms": 6.5
+        },
+        {
+          "query": "桂林想坐船看山水，三天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "桂林",
+          "expected": [
+            "GL002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL002"
+          ],
+          "elapsed_ms": 5.5
+        },
+        {
+          "query": "上海想玩五天，预算三千",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "上海",
+          "expected": [
+            "SH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SH001",
+            "SH002"
+          ],
+          "elapsed_ms": 5.5
+        },
+        {
+          "query": "三亚五天，预算五千以内",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "三亚",
+          "expected": [
+            "HN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN001"
+          ],
+          "elapsed_ms": 6.4
+        },
+        {
+          "query": "西安历史文化古迹",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "西安",
+          "expected": [
+            "XA001",
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA001",
+            "XA002"
+          ],
+          "elapsed_ms": 5.7
+        },
+        {
+          "query": "想带孩子去游乐园，但不想去迪士尼",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [
+            "SH001"
+          ],
+          "ranked": [
+            "SH001",
+            "CQ002",
+            "SZ002",
+            "HS002",
+            "ZJJ001"
+          ],
+          "elapsed_ms": 6.8
+        },
+        {
+          "query": "想冬天看冰雕和雪雕，晚上逛中央大街",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HRB001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HRB001",
+            "HRB002",
+            "CBS001",
+            "SH001",
+            "DT001"
+          ],
+          "elapsed_ms": 7.1
+        },
+        {
+          "query": "想坐游轮看三峡，带父母不想爬山",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "CQ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CQ002",
+            "HS002",
+            "ES001",
+            "HN001",
+            "CQ001"
+          ],
+          "elapsed_ms": 6.1
+        },
+        {
+          "query": "想看北魏石窟和悬空寺，不去甘肃",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "DT001"
+          ],
+          "avoid": [
+            "DH001"
+          ],
+          "ranked": [
+            "DT001",
+            "DH001",
+            "LY001",
+            "XA002",
+            "DH002"
+          ],
+          "elapsed_ms": 7.0
+        },
+        {
+          "query": "想看瀑布，但不想去黄果树",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "PY001"
+          ],
+          "avoid": [
+            "GZ001"
+          ],
+          "ranked": [
+            "GZ001",
+            "HS002",
+            "HS001",
+            "FH001",
+            "PY001"
+          ],
+          "elapsed_ms": 6.2
+        },
+        {
+          "query": "想在草原骑马住蒙古包",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "NMG001"
+          ],
+          "avoid": [
+            "XJ003"
+          ],
+          "ranked": [
+            "NMG001",
+            "XJ003",
+            "QH002",
+            "HRB002",
+            "XA001"
+          ],
+          "elapsed_ms": 6.4
+        },
+        {
+          "query": "想泡温泉，顺便看雾凇漂流",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "CBS001"
+          ],
+          "avoid": [
+            "HRB002"
+          ],
+          "ranked": [
+            "CBS001",
+            "HS002",
+            "XM002",
+            "HRB002",
+            "SC004"
+          ],
+          "elapsed_ms": 7.8
+        },
+        {
+          "query": "想体验苗族长桌宴和千户苗寨",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GZ002",
+            "ZJJ002",
+            "BJ003",
+            "FH001",
+            "XA001"
+          ],
+          "elapsed_ms": 7.7
+        },
+        {
+          "query": "想在海岛看火山岩和五彩滩",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "BH001"
+          ],
+          "avoid": [
+            "HN001"
+          ],
+          "ranked": [
+            "BH001",
+            "QD002",
+            "QD001",
+            "HN001",
+            "XM001"
+          ],
+          "elapsed_ms": 8.0
+        },
+        {
+          "query": "想逛清明上河园，看少林功夫",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "KF001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "KF001",
+            "YN004",
+            "SZ001",
+            "SH002",
+            "GL002"
+          ],
+          "elapsed_ms": 7.2
+        },
+        {
+          "query": "想在海边看欧式建筑，喝原浆啤酒",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "QD001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD001",
+            "XM001",
+            "QD002",
+            "HN002",
+            "DL001"
+          ],
+          "elapsed_ms": 8.2
+        },
+        {
+          "query": "想走河西走廊，看七彩丹霞和嘉峪关",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "DH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "DH002",
+            "ES001",
+            "NMG001",
+            "XA001",
+            "BH001"
+          ],
+          "elapsed_ms": 7.4
+        },
+        {
+          "query": "想去天空之镜拍照，环青海湖骑行",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "QH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QH001",
+            "QH002",
+            "YN004",
+            "DL001",
+            "XJ003"
+          ],
+          "elapsed_ms": 8.7
+        },
+        {
+          "query": "想穿汉服逛古城，看龙门石窟",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "LY001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "LY001",
+            "FH001",
+            "XA002",
+            "XA001",
+            "DH002"
+          ],
+          "elapsed_ms": 7.3
+        },
+        {
+          "query": "想逛平遥古城和乔家大院，看壶口瀑布",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "PY001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "PY001",
+            "FH001",
+            "ZJJ002",
+            "LY001",
+            "ES001"
+          ],
+          "elapsed_ms": 7.7
+        },
+        {
+          "query": "想带孩子看恐龙，顺便逛苏州园林",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SZ002",
+            "SZ001",
+            "SH002",
+            "YN003",
+            "ZJJ002"
+          ],
+          "elapsed_ms": 7.3
+        },
+        {
+          "query": "想赏樱花，逛武汉大学和黄鹤楼",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "WH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "WH001",
+            "CQ001",
+            "HS001",
+            "XM002",
+            "FH001"
+          ],
+          "elapsed_ms": 8.0
+        },
+        {
+          "query": "想吃小龙虾，周末去橘子洲",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "CS001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CS001",
+            "GZ001",
+            "HZ001",
+            "BH001",
+            "SZ001"
+          ],
+          "elapsed_ms": 7.3
+        },
+        {
+          "query": "想体验簪花围，逛泉州西街",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "QZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QZ001",
+            "XA001",
+            "DH001",
+            "GZ002",
+            "QH002"
+          ],
+          "elapsed_ms": 7.4
+        },
+        {
+          "query": "想去看兵马俑，顺便爬华山",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [
+            "XA001"
+          ],
+          "ranked": [
+            "XA002",
+            "XA001",
+            "SC004",
+            "LY001",
+            "CBS001"
+          ],
+          "elapsed_ms": 8.2
+        },
+        {
+          "query": "想去婺源看油菜花，体验陶艺",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "WY001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "WY001",
+            "QZ001",
+            "NJ002",
+            "XA001",
+            "PY001"
+          ],
+          "elapsed_ms": 8.4
+        },
+        {
+          "query": "想从青岛去蓬莱阁看海",
+          "split": "test",
+          "type": "paraphrase",
+          "city": "青岛",
+          "expected": [
+            "QD002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD002",
+            "QD001"
+          ],
+          "elapsed_ms": 6.8
+        },
+        {
+          "query": "想去西双版纳过泼水节",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN003",
+            "SC001",
+            "SZ001",
+            "GL002",
+            "GZ002"
+          ],
+          "elapsed_ms": 6.8
+        },
+        {
+          "query": "想去长白山看天池，住温泉酒店",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "CBS001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CBS001",
+            "HRB002",
+            "HS002",
+            "XJ001",
+            "BJ001"
+          ],
+          "elapsed_ms": 8.0
+        },
+        {
+          "query": "杭州四天，预算两千五，想去西湖和千岛湖",
+          "split": "test",
+          "type": "filter",
+          "city": "杭州",
+          "expected": [
+            "HZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HZ001"
+          ],
+          "elapsed_ms": 6.2
+        },
+        {
+          "query": "厦门三天，预算两千以内，想看海吃小吃",
+          "split": "test",
+          "type": "filter",
+          "city": "厦门",
+          "expected": [
+            "XM001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XM001"
+          ],
+          "elapsed_ms": 7.0
+        },
+        {
+          "query": "张家界四天，预算两千五，想看玻璃栈道",
+          "split": "test",
+          "type": "filter",
+          "city": "张家界",
+          "expected": [
+            "ZJJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "ZJJ001"
+          ],
+          "elapsed_ms": 6.7
+        },
+        {
+          "query": "哈尔滨三天，预算两千五，想看冰雕",
+          "split": "test",
+          "type": "filter",
+          "city": "哈尔滨",
+          "expected": [
+            "HRB001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HRB001"
+          ],
+          "elapsed_ms": 6.3
+        },
+        {
+          "query": "敦煌四天，预算四千，想看莫高窟",
+          "split": "test",
+          "type": "filter",
+          "city": "敦煌",
+          "expected": [
+            "DH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "DH001"
+          ],
+          "elapsed_ms": 6.4
+        },
+        {
+          "query": "成都出发，五天，预算三千，想去九寨沟",
+          "split": "test",
+          "type": "filter",
+          "city": "成都",
+          "expected": [
+            "SC001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC001",
+            "SC003",
+            "SC004"
+          ],
+          "elapsed_ms": 6.4
+        },
+        {
+          "query": "昆明三天，预算一千五，想看石林",
+          "split": "test",
+          "type": "filter",
+          "city": "昆明",
+          "expected": [
+            "YN004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN004"
+          ],
+          "elapsed_ms": 7.7
+        },
+        {
+          "query": "黄山四天，预算两千五，想看云海和宏村",
+          "split": "test",
+          "type": "filter",
+          "city": "黄山",
+          "expected": [
+            "HS001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HS001",
+            "HS002"
+          ],
+          "elapsed_ms": 6.8
+        },
+        {
+          "query": "南京三天，预算一千五，想去夫子庙",
+          "split": "test",
+          "type": "filter",
+          "city": "南京",
+          "expected": [
+            "NJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "NJ001"
+          ],
+          "elapsed_ms": 6.3
+        },
+        {
+          "query": "青岛三天，预算一千八，想喝啤酒看海",
+          "split": "test",
+          "type": "filter",
+          "city": "青岛",
+          "expected": [
+            "QD001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD001"
+          ],
+          "elapsed_ms": 7.5
+        },
+        {
+          "query": "大理四天，预算两千，想环洱海",
+          "split": "test",
+          "type": "filter",
+          "city": "大理",
+          "expected": [
+            "DL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "DL001"
+          ],
+          "elapsed_ms": 5.7
+        },
+        {
+          "query": "桂林四天，预算两千，想看梯田",
+          "split": "test",
+          "type": "filter",
+          "city": "桂林",
+          "expected": [
+            "GL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL001",
+            "GL002"
+          ],
+          "elapsed_ms": 6.0
+        },
+        {
+          "query": "西安四天，预算两千，想挑战长空栈道",
+          "split": "test",
+          "type": "filter",
+          "city": "西安",
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "XA001"
+          ],
+          "elapsed_ms": 6.3
+        },
+        {
+          "query": "北京两天，预算一千，想体验胡同",
+          "split": "test",
+          "type": "filter",
+          "city": "北京",
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ003"
+          ],
+          "elapsed_ms": 5.4
+        }
+      ]
+    },
+    "hybrid_rerank": {
+      "summary": {
+        "mode": "hybrid_rerank",
+        "queries": 88,
+        "recall@5": 0.9773,
+        "mrr@10": 0.9337,
+        "ndcg@5": 0.9449,
+        "avg_latency_ms": 197.3,
+        "avoid_rate": 0.0
+      },
+      "failures": [
+        {
+          "query": "想带孩子玩过山车，最好不用排队",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "top5": [
+            "XZ002",
+            "SC002",
+            "CQ002",
+            "ZJJ001",
+            "SH001"
+          ]
+        },
+        {
+          "query": "想带孩子看城堡和烟花",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH001"
+          ],
+          "avoid": [],
+          "top5": [
+            "BJ002",
+            "SZ002",
+            "ZJJ002",
+            "HS002",
+            "QD002"
+          ]
+        }
+      ],
+      "splits": {
+        "dev": {
+          "summary": {
+            "mode": "hybrid_rerank",
+            "queries": 50,
+            "recall@5": 0.96,
+            "mrr@10": 0.9033,
+            "ndcg@5": 0.9179,
+            "avg_latency_ms": 220.5,
+            "avoid_rate": null
+          },
+          "failures": [
+            {
+              "query": "想带孩子玩过山车，最好不用排队",
+              "split": "dev",
+              "type": "paraphrase",
+              "city": null,
+              "expected": [
+                "BJ002"
+              ],
+              "avoid": [],
+              "top5": [
+                "XZ002",
+                "SC002",
+                "CQ002",
+                "ZJJ001",
+                "SH001"
+              ]
+            },
+            {
+              "query": "想带孩子看城堡和烟花",
+              "split": "dev",
+              "type": "paraphrase",
+              "city": null,
+              "expected": [
+                "SH001"
+              ],
+              "avoid": [],
+              "top5": [
+                "BJ002",
+                "SZ002",
+                "ZJJ002",
+                "HS002",
+                "QD002"
+              ]
+            }
+          ]
+        },
+        "test": {
+          "summary": {
+            "mode": "hybrid_rerank",
+            "queries": 38,
+            "recall@5": 1.0,
+            "mrr@10": 0.9737,
+            "ndcg@5": 0.9806,
+            "avg_latency_ms": 166.8,
+            "avoid_rate": 0.0
+          },
+          "failures": []
+        }
+      },
+      "records": [
+        {
+          "query": "想去云南玩六天，最好机票和酒店都包了",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN001",
+            "XZ001",
+            "YN004",
+            "DL001",
+            "YN003"
+          ],
+          "elapsed_ms": 248.8
+        },
+        {
+          "query": "想逛丽江古城和洱海，不想被带去购物店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN001",
+            "DL001",
+            "YN002",
+            "FH001",
+            "HN001"
+          ],
+          "elapsed_ms": 174.3
+        },
+        {
+          "query": "想徒步峡谷，看看雪山日出",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN002",
+            "XZ002",
+            "ES001",
+            "HS001",
+            "SC004"
+          ],
+          "elapsed_ms": 218.8
+        },
+        {
+          "query": "想体验藏族寺庙和高原湖泊，五天左右",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN002",
+            "QH001",
+            "SC001",
+            "QH002",
+            "SH002"
+          ],
+          "elapsed_ms": 223.5
+        },
+        {
+          "query": "想带孩子看大象和热带植物",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN003",
+            "HN001",
+            "BJ002",
+            "SC002",
+            "WH001"
+          ],
+          "elapsed_ms": 224.8
+        },
+        {
+          "query": "想参加泼水节，住有特色的酒店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN003",
+            "SZ001",
+            "GZ001",
+            "HZ001",
+            "HS001"
+          ],
+          "elapsed_ms": 210.8
+        },
+        {
+          "query": "去昆明周边看石林和湖，三天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN004",
+            "YN001",
+            "GL002",
+            "YN003",
+            "DT001"
+          ],
+          "elapsed_ms": 265.0
+        },
+        {
+          "query": "冬天想去昆明喂海鸥",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN004",
+            "QD002",
+            "YN001",
+            "CBS001",
+            "SC002"
+          ],
+          "elapsed_ms": 178.5
+        },
+        {
+          "query": "想去四川看彩色的水池和瀑布",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC001",
+            "SC002",
+            "CBS001",
+            "YN003",
+            "SC003"
+          ],
+          "elapsed_ms": 253.1
+        },
+        {
+          "query": "想体验藏族羌族风情，从成都出发五天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC001",
+            "XJ001",
+            "NMG001",
+            "YN002",
+            "SC002"
+          ],
+          "elapsed_ms": 314.0
+        },
+        {
+          "query": "想走一条高原摄影线路，拍神山和海子",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC002",
+            "XJ002",
+            "XZ001",
+            "SC001",
+            "YN002"
+          ],
+          "elapsed_ms": 255.4
+        },
+        {
+          "query": "想拍雪山倒影和五色海",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC002",
+            "XJ002",
+            "YN001",
+            "BH001",
+            "FH001"
+          ],
+          "elapsed_ms": 176.2
+        },
+        {
+          "query": "想去成都吃火锅串串，逛老街",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC003",
+            "SC001",
+            "SC002",
+            "SC004",
+            "BH001"
+          ],
+          "elapsed_ms": 214.3
+        },
+        {
+          "query": "想看大熊猫，顺便去都江堰",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC003",
+            "SC002",
+            "YN001",
+            "SC001",
+            "WH001"
+          ],
+          "elapsed_ms": 214.5
+        },
+        {
+          "query": "想爬金顶看云海，两天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC004",
+            "HS001",
+            "LY001",
+            "HN001",
+            "BH001"
+          ],
+          "elapsed_ms": 220.1
+        },
+        {
+          "query": "想看大佛，住山上等日出",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SC004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC004",
+            "HS001",
+            "XZ002",
+            "SZ002",
+            "NMG001"
+          ],
+          "elapsed_ms": 209.3
+        },
+        {
+          "query": "第一次去北京，想看故宫和长城",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ001",
+            "BJ002",
+            "BJ003",
+            "FH001",
+            "DT001"
+          ],
+          "elapsed_ms": 212.4
+        },
+        {
+          "query": "想逛皇家园林和天坛",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ001",
+            "SH002",
+            "SZ001",
+            "BJ003",
+            "BJ002"
+          ],
+          "elapsed_ms": 207.6
+        },
+        {
+          "query": "想带孩子玩过山车，最好不用排队",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XZ002",
+            "SC002",
+            "CQ002",
+            "ZJJ001",
+            "SH001"
+          ],
+          "elapsed_ms": 205.0
+        },
+        {
+          "query": "想玩主题乐园，顺便看看故宫",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ002",
+            "BJ001",
+            "SH001",
+            "BJ003",
+            "WH001"
+          ],
+          "elapsed_ms": 209.2
+        },
+        {
+          "query": "想体验老北京生活，骑车逛巷子",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ003",
+            "BJ001",
+            "SC003",
+            "BJ002",
+            "HN002"
+          ],
+          "elapsed_ms": 230.9
+        },
+        {
+          "query": "想住四合院，晚上听戏",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ003",
+            "SZ001",
+            "PY001",
+            "XA002",
+            "YN003"
+          ],
+          "elapsed_ms": 214.1
+        },
+        {
+          "query": "想带孩子看城堡和烟花",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ002",
+            "SZ002",
+            "ZJJ002",
+            "HS002",
+            "QD002"
+          ],
+          "elapsed_ms": 223.2
+        },
+        {
+          "query": "想住乐园酒店，晚上看外滩",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SH001",
+            "SH002",
+            "QD001",
+            "HN001",
+            "XM001"
+          ],
+          "elapsed_ms": 222.2
+        },
+        {
+          "query": "想一次去三个江南城市看园林",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SZ001",
+            "SH002",
+            "YN003",
+            "SZ002",
+            "KF001"
+          ],
+          "elapsed_ms": 204.8
+        },
+        {
+          "query": "想看西湖和江南古镇",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "NJ002",
+            "SH002",
+            "HZ001",
+            "QH001",
+            "SZ001"
+          ],
+          "elapsed_ms": 225.0
+        },
+        {
+          "query": "想在海边潜水，住五星酒店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN001",
+            "QD001",
+            "SH002",
+            "YN001",
+            "XM001"
+          ],
+          "elapsed_ms": 180.4
+        },
+        {
+          "query": "冬天想去热带海岛晒太阳",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD002",
+            "BH001",
+            "HN001",
+            "CBS001",
+            "XM002"
+          ],
+          "elapsed_ms": 210.7
+        },
+        {
+          "query": "想环岛玩四天，吃海南鸡",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN002",
+            "BH001",
+            "XM001",
+            "XM002",
+            "NJ002"
+          ],
+          "elapsed_ms": 204.4
+        },
+        {
+          "query": "想逛骑楼老街和椰林",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HN002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN002",
+            "BH001",
+            "HS002",
+            "DL001",
+            "XM001"
+          ],
+          "elapsed_ms": 217.9
+        },
+        {
+          "query": "想去西藏看宫殿和圣湖",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XZ001",
+            "DH002",
+            "DH001",
+            "YN003",
+            "SC001"
+          ],
+          "elapsed_ms": 213.3
+        },
+        {
+          "query": "担心高反，想住供氧酒店",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XZ001",
+            "SC001",
+            "QH001",
+            "YN002",
+            "XZ002"
+          ],
+          "elapsed_ms": 225.5
+        },
+        {
+          "query": "想挑战世界最高峰的大本营",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XZ002",
+            "SC002",
+            "HRB002",
+            "SC001",
+            "ZJJ002"
+          ],
+          "elapsed_ms": 219.2
+        },
+        {
+          "query": "想去绒布寺看珠峰日出",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XZ002",
+            "HS001",
+            "SC004",
+            "XM002",
+            "DH001"
+          ],
+          "elapsed_ms": 207.7
+        },
+        {
+          "query": "想坐竹筏漂在江上，看梯田",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL001",
+            "XM002",
+            "WY001",
+            "ZJJ001",
+            "CBS001"
+          ],
+          "elapsed_ms": 472.1
+        },
+        {
+          "query": "想骑车逛田园，住江边",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL001",
+            "WY001",
+            "DL001",
+            "HN002",
+            "SZ001"
+          ],
+          "elapsed_ms": 222.0
+        },
+        {
+          "query": "想坐船看山水，三天短途",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL002",
+            "CQ002",
+            "SZ001",
+            "ZJJ002",
+            "CS001"
+          ],
+          "elapsed_ms": 184.8
+        },
+        {
+          "query": "想看溶洞和城市夜景",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GL002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CQ001",
+            "GL002",
+            "ZJJ002",
+            "FH001",
+            "SH001"
+          ],
+          "elapsed_ms": 203.9
+        },
+        {
+          "query": "想看兵马俑，吃当地小吃",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA001",
+            "XA002",
+            "SC003",
+            "DT001",
+            "QZ001"
+          ],
+          "elapsed_ms": 231.4
+        },
+        {
+          "query": "想逛古城墙和博物馆",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA001",
+            "DL001",
+            "YN001",
+            "ZJJ002",
+            "PY001"
+          ],
+          "elapsed_ms": 285.8
+        },
+        {
+          "query": "想挑战长空栈道",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "XZ002",
+            "ZJJ001",
+            "DL001",
+            "QD002"
+          ],
+          "elapsed_ms": 203.8
+        },
+        {
+          "query": "想爬华山，住古城",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "DL001",
+            "PY001",
+            "FH001",
+            "ZJJ002"
+          ],
+          "elapsed_ms": 235.0
+        },
+        {
+          "query": "北京四天，预算三千五，想玩主题乐园",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "北京",
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ002",
+            "BJ003"
+          ],
+          "elapsed_ms": 206.4
+        },
+        {
+          "query": "带老人去北京，行程轻松点，不想爬山",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "北京",
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ001",
+            "BJ002",
+            "BJ003"
+          ],
+          "elapsed_ms": 539.3
+        },
+        {
+          "query": "成都周边三天，预算一千左右",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "成都",
+          "expected": [
+            "SC003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC003",
+            "SC004"
+          ],
+          "elapsed_ms": 243.7
+        },
+        {
+          "query": "西安想爬山，挑战一下",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "西安",
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "XA001"
+          ],
+          "elapsed_ms": 172.1
+        },
+        {
+          "query": "桂林想坐船看山水，三天",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "桂林",
+          "expected": [
+            "GL002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL002"
+          ],
+          "elapsed_ms": 6.6
+        },
+        {
+          "query": "上海想玩五天，预算三千",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "上海",
+          "expected": [
+            "SH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SH002",
+            "SH001"
+          ],
+          "elapsed_ms": 195.8
+        },
+        {
+          "query": "三亚五天，预算五千以内",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "三亚",
+          "expected": [
+            "HN001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HN001"
+          ],
+          "elapsed_ms": 6.8
+        },
+        {
+          "query": "西安历史文化古迹",
+          "split": "dev",
+          "type": "paraphrase",
+          "city": "西安",
+          "expected": [
+            "XA001",
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA001",
+            "XA002"
+          ],
+          "elapsed_ms": 179.2
+        },
+        {
+          "query": "想带孩子去游乐园，但不想去迪士尼",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "BJ002"
+          ],
+          "avoid": [
+            "SH001"
+          ],
+          "ranked": [
+            "SH001",
+            "BJ002",
+            "HRB001",
+            "NMG001",
+            "CQ002"
+          ],
+          "elapsed_ms": 218.7
+        },
+        {
+          "query": "想冬天看冰雕和雪雕，晚上逛中央大街",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "HRB001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HRB001",
+            "HRB002",
+            "CBS001",
+            "BJ003",
+            "QD002"
+          ],
+          "elapsed_ms": 192.4
+        },
+        {
+          "query": "想坐游轮看三峡，带父母不想爬山",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "CQ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CQ002",
+            "HS002",
+            "SZ002",
+            "HN001",
+            "GL002"
+          ],
+          "elapsed_ms": 284.8
+        },
+        {
+          "query": "想看北魏石窟和悬空寺，不去甘肃",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "DT001"
+          ],
+          "avoid": [
+            "DH001"
+          ],
+          "ranked": [
+            "DT001",
+            "DH001",
+            "DH002",
+            "LY001",
+            "HS001"
+          ],
+          "elapsed_ms": 219.8
+        },
+        {
+          "query": "想看瀑布，但不想去黄果树",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "PY001"
+          ],
+          "avoid": [
+            "GZ001"
+          ],
+          "ranked": [
+            "GZ001",
+            "PY001",
+            "CBS001",
+            "FH001",
+            "SC001"
+          ],
+          "elapsed_ms": 205.5
+        },
+        {
+          "query": "想在草原骑马住蒙古包",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "NMG001"
+          ],
+          "avoid": [
+            "XJ003"
+          ],
+          "ranked": [
+            "NMG001",
+            "XJ003",
+            "QH002",
+            "DL001",
+            "GL001"
+          ],
+          "elapsed_ms": 272.7
+        },
+        {
+          "query": "想泡温泉，顺便看雾凇漂流",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "CBS001"
+          ],
+          "avoid": [
+            "HRB002"
+          ],
+          "ranked": [
+            "CBS001",
+            "HRB002",
+            "XM002",
+            "GL001",
+            "HS002"
+          ],
+          "elapsed_ms": 223.7
+        },
+        {
+          "query": "想体验苗族长桌宴和千户苗寨",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "GZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GZ002",
+            "ZJJ002",
+            "BJ003",
+            "PY001",
+            "SC001"
+          ],
+          "elapsed_ms": 218.4
+        },
+        {
+          "query": "想在海岛看火山岩和五彩滩",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "BH001"
+          ],
+          "avoid": [
+            "HN001"
+          ],
+          "ranked": [
+            "BH001",
+            "XJ002",
+            "SC001",
+            "SC002",
+            "HN001"
+          ],
+          "elapsed_ms": 208.0
+        },
+        {
+          "query": "想逛清明上河园，看少林功夫",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "KF001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "KF001",
+            "SH002",
+            "BJ003",
+            "SZ002",
+            "GL002"
+          ],
+          "elapsed_ms": 177.4
+        },
+        {
+          "query": "想在海边看欧式建筑，喝原浆啤酒",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "QD001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD001",
+            "GL002",
+            "GL001",
+            "HN002",
+            "XM001"
+          ],
+          "elapsed_ms": 192.0
+        },
+        {
+          "query": "想走河西走廊，看七彩丹霞和嘉峪关",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "DH002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "DH002",
+            "XZ001",
+            "HS001",
+            "DL001",
+            "BH001"
+          ],
+          "elapsed_ms": 257.4
+        },
+        {
+          "query": "想去天空之镜拍照，环青海湖骑行",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "QH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QH001",
+            "QH002",
+            "DL001",
+            "FH001",
+            "GL001"
+          ],
+          "elapsed_ms": 201.6
+        },
+        {
+          "query": "想穿汉服逛古城，看龙门石窟",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "LY001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "LY001",
+            "FH001",
+            "DT001",
+            "YN001",
+            "DL001"
+          ],
+          "elapsed_ms": 195.4
+        },
+        {
+          "query": "想逛平遥古城和乔家大院，看壶口瀑布",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "PY001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "PY001",
+            "DL001",
+            "YN001",
+            "FH001",
+            "ZJJ002"
+          ],
+          "elapsed_ms": 197.9
+        },
+        {
+          "query": "想带孩子看恐龙，顺便逛苏州园林",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "SZ002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SZ002",
+            "SZ001",
+            "SH002",
+            "BJ002",
+            "YN003"
+          ],
+          "elapsed_ms": 210.9
+        },
+        {
+          "query": "想赏樱花，逛武汉大学和黄鹤楼",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "WH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "WH001",
+            "BJ003",
+            "QH002",
+            "WY001",
+            "LY001"
+          ],
+          "elapsed_ms": 181.2
+        },
+        {
+          "query": "想吃小龙虾，周末去橘子洲",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "CS001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CS001",
+            "HN001",
+            "SC003",
+            "BH001",
+            "HZ001"
+          ],
+          "elapsed_ms": 435.4
+        },
+        {
+          "query": "想体验簪花围，逛泉州西街",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "QZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QZ001",
+            "BJ003",
+            "NJ002",
+            "GL001",
+            "PY001"
+          ],
+          "elapsed_ms": 232.2
+        },
+        {
+          "query": "想去看兵马俑，顺便爬华山",
+          "split": "test",
+          "type": "hard_negative",
+          "city": null,
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [
+            "XA001"
+          ],
+          "ranked": [
+            "XA002",
+            "XA001",
+            "XM002",
+            "BJ002",
+            "CBS001"
+          ],
+          "elapsed_ms": 177.4
+        },
+        {
+          "query": "想去婺源看油菜花，体验陶艺",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "WY001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "WY001",
+            "QH002",
+            "QH001",
+            "BJ003",
+            "NJ002"
+          ],
+          "elapsed_ms": 251.0
+        },
+        {
+          "query": "想从青岛去蓬莱阁看海",
+          "split": "test",
+          "type": "paraphrase",
+          "city": "青岛",
+          "expected": [
+            "QD002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD002",
+            "QD001"
+          ],
+          "elapsed_ms": 228.6
+        },
+        {
+          "query": "想去西双版纳过泼水节",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "YN003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN003",
+            "XZ001",
+            "SC001",
+            "YN001",
+            "DL001"
+          ],
+          "elapsed_ms": 235.5
+        },
+        {
+          "query": "想去长白山看天池，住温泉酒店",
+          "split": "test",
+          "type": "paraphrase",
+          "city": null,
+          "expected": [
+            "CBS001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "CBS001",
+            "HS002",
+            "XJ001",
+            "HRB002",
+            "GZ001"
+          ],
+          "elapsed_ms": 214.0
+        },
+        {
+          "query": "杭州四天，预算两千五，想去西湖和千岛湖",
+          "split": "test",
+          "type": "filter",
+          "city": "杭州",
+          "expected": [
+            "HZ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HZ001"
+          ],
+          "elapsed_ms": 7.3
+        },
+        {
+          "query": "厦门三天，预算两千以内，想看海吃小吃",
+          "split": "test",
+          "type": "filter",
+          "city": "厦门",
+          "expected": [
+            "XM001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XM001"
+          ],
+          "elapsed_ms": 6.8
+        },
+        {
+          "query": "张家界四天，预算两千五，想看玻璃栈道",
+          "split": "test",
+          "type": "filter",
+          "city": "张家界",
+          "expected": [
+            "ZJJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "ZJJ001"
+          ],
+          "elapsed_ms": 6.9
+        },
+        {
+          "query": "哈尔滨三天，预算两千五，想看冰雕",
+          "split": "test",
+          "type": "filter",
+          "city": "哈尔滨",
+          "expected": [
+            "HRB001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HRB001"
+          ],
+          "elapsed_ms": 6.2
+        },
+        {
+          "query": "敦煌四天，预算四千，想看莫高窟",
+          "split": "test",
+          "type": "filter",
+          "city": "敦煌",
+          "expected": [
+            "DH001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "DH001"
+          ],
+          "elapsed_ms": 6.9
+        },
+        {
+          "query": "成都出发，五天，预算三千，想去九寨沟",
+          "split": "test",
+          "type": "filter",
+          "city": "成都",
+          "expected": [
+            "SC001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "SC001",
+            "SC003",
+            "SC004"
+          ],
+          "elapsed_ms": 188.0
+        },
+        {
+          "query": "昆明三天，预算一千五，想看石林",
+          "split": "test",
+          "type": "filter",
+          "city": "昆明",
+          "expected": [
+            "YN004"
+          ],
+          "avoid": [],
+          "ranked": [
+            "YN004"
+          ],
+          "elapsed_ms": 6.7
+        },
+        {
+          "query": "黄山四天，预算两千五，想看云海和宏村",
+          "split": "test",
+          "type": "filter",
+          "city": "黄山",
+          "expected": [
+            "HS001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "HS001",
+            "HS002"
+          ],
+          "elapsed_ms": 189.6
+        },
+        {
+          "query": "南京三天，预算一千五，想去夫子庙",
+          "split": "test",
+          "type": "filter",
+          "city": "南京",
+          "expected": [
+            "NJ001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "NJ001"
+          ],
+          "elapsed_ms": 6.3
+        },
+        {
+          "query": "青岛三天，预算一千八，想喝啤酒看海",
+          "split": "test",
+          "type": "filter",
+          "city": "青岛",
+          "expected": [
+            "QD001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "QD001"
+          ],
+          "elapsed_ms": 5.3
+        },
+        {
+          "query": "大理四天，预算两千，想环洱海",
+          "split": "test",
+          "type": "filter",
+          "city": "大理",
+          "expected": [
+            "DL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "DL001"
+          ],
+          "elapsed_ms": 6.2
+        },
+        {
+          "query": "桂林四天，预算两千，想看梯田",
+          "split": "test",
+          "type": "filter",
+          "city": "桂林",
+          "expected": [
+            "GL001"
+          ],
+          "avoid": [],
+          "ranked": [
+            "GL001",
+            "GL002"
+          ],
+          "elapsed_ms": 286.8
+        },
+        {
+          "query": "西安四天，预算两千，想挑战长空栈道",
+          "split": "test",
+          "type": "filter",
+          "city": "西安",
+          "expected": [
+            "XA002"
+          ],
+          "avoid": [],
+          "ranked": [
+            "XA002",
+            "XA001"
+          ],
+          "elapsed_ms": 176.6
+        },
+        {
+          "query": "北京两天，预算一千，想体验胡同",
+          "split": "test",
+          "type": "filter",
+          "city": "北京",
+          "expected": [
+            "BJ003"
+          ],
+          "avoid": [],
+          "ranked": [
+            "BJ003"
+          ],
+          "elapsed_ms": 6.6
+        }
+      ]
+    }
+  }
+}

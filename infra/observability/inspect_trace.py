@@ -10,7 +10,7 @@ import json
 import os
 from collections import defaultdict
 
-from app.config import project_root
+from app.settings import project_root
 
 DEFAULT_FILE = os.path.join(project_root, "logs", "traces.jsonl")
 

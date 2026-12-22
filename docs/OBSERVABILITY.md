@@ -19,7 +19,9 @@ infra/observability/
 ├── trace.py          # TraceSpan，JSON Lines 写入 logs/traces.jsonl
 ├── decorators.py     # @traced_tool：MCP 工具方法 span
 ├── langchain.py      # LangChain 回调：LLM 耗时 + token；trace_config()
-├── fastapi_trace.py  # FastAPI 中间件：读取 X-Trace-ID / X-Parent-Span-ID
+├── fastapi_trace.py  # FastAPI 中间件：恢复 trace/session 上下文 + HTTP 指标
+├── redact.py         # PII 脱敏（手机号/邮箱/身份证/密钥）
+├── metrics.py        # 进程内指标，/metrics 输出 Prometheus 文本
 └── inspect_trace.py  # CLI：列出 trace、还原调用树
 ```
 
@@ -45,9 +47,10 @@ LLM 回调 ── span: llm.chat，记录 token
 ```
 
 - API 响应头与响应体都会返回 `trace_id`；
-- A2A 用 `Task.metadata`，不改消息正文；
-- MCP 用 HTTP Header，不改工具参数 schema；
-- 子进程的根 span 用 `X-Parent-Span-ID` 挂到调用方 span 下，因此跨进程也能成一棵树。
+- A2A 用 `Task.metadata`，不改消息正文（同时携带 `session_id`）；
+- MCP 用 HTTP Header（`X-Trace-ID` / `X-Parent-Span-ID` / `X-Session-ID`），不改工具参数 schema；
+- 子进程的根 span 用 `X-Parent-Span-ID` 挂到调用方 span 下，因此跨进程也能成一棵树；
+- `X-Session-ID` 由 `infra/request_context.py` 恢复，订单 `user_id` 默认取当前会话。
 
 ## 3. 日志格式
 
@@ -94,16 +97,23 @@ LLM 回调 ── span: llm.chat，记录 token
 ### 4.1 查看最近的 trace
 
 ```bat
-.venv\Scripts\python.exe -m observability.inspect_trace
+.venv\Scripts\python.exe -m infra.observability.inspect_trace
 ```
 
 ### 4.2 还原一条调用链
 
 ```bat
-.venv\Scripts\python.exe -m observability.inspect_trace <trace_id>
+.venv\Scripts\python.exe -m infra.observability.inspect_trace <trace_id>
 ```
 
-### 4.3 从 API 获取 trace_id
+### 4.3 前端 / HTTP 查看调用链
+
+- Web 界面每条助手回复下方显示耗时、`trace` 短 ID 和「查看调用链」；
+- `GET /api/traces/{trace_id}` 返回该 trace 的 span 列表；
+- `GET /api/health` 检查 MySQL / Milvus / 3 个 A2A 子代理；
+- `GET /metrics` 输出 Prometheus 文本格式（span 数/耗时、LLM token、HTTP 请求）。
+
+### 4.4 从 API 获取 trace_id
 
 ```bat
 curl -X POST http://127.0.0.1:8080/api/chat ^
@@ -156,6 +166,7 @@ curl -X POST http://127.0.0.1:8080/api/chat ^
 | MCP Server | `<tool>`（`mcp-ticket` / `mcp-trip` / `mcp-weather`） |
 | Provider | `provider.query` / `provider.reserve` / `provider.release` |
 | RAG | `rag.embedding` / `rag.vector_search` / `rag.bm25` / `rag.rerank` |
+| 外部 API | `external.exchange_rate` / `external.public_holidays` |
 | LLM | `llm.chat`，含模型、token、finish_reason |
 | 订单 worker | `order.expire_overdue` |
 
@@ -166,12 +177,31 @@ curl -X POST http://127.0.0.1:8080/api/chat ^
 ```
 
 覆盖：父子 span 关系、异常状态、跨线程 FastAPI 中间件、A2A task 恢复 trace、
-OpenAI / LangChain 两种 token 字段格式。
+OpenAI / LangChain 两种 token 字段格式、PII 脱敏、trace 轮转配置、span/LLM/HTTP 指标、
+结构化 JSON 日志中的 trace/session 字段。
+
+## 7.1 日志与脱敏
+
+- `logs/traces.jsonl`：每个 span 一行，`RotatingFileHandler`（默认 10MB × 5，环境变量
+  `TRACE_MAX_BYTES` / `TRACE_BACKUP_COUNT` 可调）；
+- `logs/app.log`：应用日志，JSON Lines，包含 `timestamp / level / logger / message /
+  trace_id / session_id`，同样按 10MB × 5 轮转；`LOG_JSON=false` 可切回文本；
+- 进入 trace 的字符串统一经过 `redact_text()`：手机号、邮箱、身份证号、`Bearer` token、
+  `sk-...` 与 `api_key=...` 会被脱敏；`chat.request` 的用户输入默认截断到 200 字符
+  （`TRACE_INPUT_MAX_LEN`），`TRACE_REDACT_PII=false` 可关闭脱敏；
+- `/metrics` 指标包括：
+  - `smartvoyage_spans_total{component,operation,kind,status}`
+  - `smartvoyage_span_duration_ms_{count,sum}{component,operation,kind}`
+  - `smartvoyage_llm_tokens_total{component,model,type}`
+  - `smartvoyage_http_requests_total{method,path,status}` / `..._duration_seconds_{count,sum}`
 
 ## 8. 已知边界
 
 - 使用本地 JSON Lines，不依赖 OpenTelemetry Collector；字段设计可平移到 OTLP；
 - 未实现采样，所有请求全量记录；生产环境应按比例采样；
-- `logs/traces.jsonl` 目前没有自动轮转，长期运行需要接入 `RotatingFileHandler` 或日志采集；
+- 已启用文件轮转：`/api/traces/{id}` 与 `inspect_trace` 只读当前文件，历史 trace 在
+  `logs/traces.jsonl.1` 等归档文件中，需要人工/日志采集系统检索；
+- 未实现采样；多进程部署时 `/metrics` 是进程内指标，需要 Prometheus 多实例抓取或集中式指标；
 - 跨进程父子关系依赖调用方传 `X-Parent-Span-ID`；第三方客户端不传时会成为新的根 span；
-- LLM 回调记录 token，但流式调用的逐 token 事件未单独记录。
+- LLM 回调记录 token，但流式调用的逐 token 事件未单独记录；
+- 外部 API 结果有 5 分钟 TTL 缓存，命中缓存时不再产生 `external.*` span（工具本身仍有 span）。

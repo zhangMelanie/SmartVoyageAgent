@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from app.config import get_connection  # noqa: E402
+from infra.db import get_connection  # noqa: E402
 from domain.orders.service import OrderService  # noqa: E402
 
 
@@ -270,6 +270,132 @@ class TestOrderStateMachine(unittest.TestCase):
         cancelled = self.service.cancel_order(created["order"]["order_no"])
         self.assertTrue(cancelled["ok"])
         self.assertEqual(cancelled["order"]["status"], "CANCELLED")
+
+    # ==================== 幂等冲突 / 审计 / 竞态 ====================
+
+    def test_idempotency_key_conflict_on_different_payload(self):
+        first = self._create_train(quantity=1, key="conflict-key")
+        self.assertTrue(first["ok"], first)
+        self.assertEqual(self._train_stock(), 9)
+
+        # 同 key、不同数量：拒绝并返回冲突，不能返回第一笔订单
+        second = self._create_train(quantity=2, key="conflict-key")
+        self.assertFalse(second["ok"])
+        self.assertEqual(second["code"], "IDEMPOTENCY_CONFLICT")
+        self.assertEqual(self._train_stock(), 9)
+        self.assertEqual(self._order_count(), 1)
+
+        # 同 key、同参数、不同用户：同样视为冲突，避免跨会话泄露订单
+        third = self.service.create_order(
+            "train", 1, idempotency_key="conflict-key", user_id=self.user_id + "-other",
+            departure_date=TEST_DATE, train_number=self.train_number, seat_type=TEST_SEAT,
+        )
+        self.assertFalse(third["ok"])
+        self.assertEqual(third["code"], "IDEMPOTENCY_CONFLICT")
+
+        # 完全相同的请求仍然幂等返回
+        replay = self._create_train(quantity=1, key="conflict-key")
+        self.assertTrue(replay["ok"])
+        self.assertTrue(replay["replayed"])
+        self.assertEqual(replay["order"]["order_no"], first["order"]["order_no"])
+
+    def test_audit_events_lifecycle(self):
+        created = self._create_train(quantity=1, key="audit-1")
+        order_no = created["order"]["order_no"]
+        paid = self.service.pay_order(order_no, payment_ref="AUDIT-PAY-1")
+        self.assertTrue(paid["ok"])
+        refunded = self.service.refund_order(order_no, reason="行程变更")
+        self.assertTrue(refunded["ok"])
+
+        result = self.service.query_order(order_no)
+        events = result["events"]
+        self.assertEqual([event["action"] for event in events], ["CREATE", "PAY", "REFUND"])
+        self.assertEqual(events[0]["from_status"], None)
+        self.assertEqual(events[0]["to_status"], "CREATED")
+        self.assertEqual(events[1]["from_status"], "CREATED")
+        self.assertEqual(events[1]["to_status"], "PAID")
+        self.assertEqual(events[1]["detail"]["payment_ref"], "AUDIT-PAY-1")
+        self.assertEqual(events[2]["to_status"], "REFUNDED")
+        self.assertEqual(events[2]["detail"]["reason"], "行程变更")
+
+    def test_tour_invalid_departure_date_rejected(self):
+        result = self.service.create_order(
+            "tour_group", 1, idempotency_key="bad-tour-date", user_id=self.user_id,
+            date="2099-01-02", tour_name="云南丽江大理双飞6日游",
+        )
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["code"], "VALIDATION_ERROR")
+        self.assertEqual(self._order_count(), 0)
+
+    def test_list_orders_filters_by_user_and_status(self):
+        first = self._create_train(quantity=1, key="list-1")
+        second = self._create_train(quantity=1, key="list-2")
+        self.service.pay_order(second["order"]["order_no"])
+
+        all_orders = self.service.list_orders(user_id=self.user_id)
+        self.assertTrue(all_orders["ok"])
+        self.assertEqual(len(all_orders["orders"]), 2)
+
+        paid_orders = self.service.list_orders(user_id=self.user_id, status="PAID")
+        self.assertEqual(len(paid_orders["orders"]), 1)
+        self.assertEqual(paid_orders["orders"][0]["order_no"], second["order"]["order_no"])
+
+        other = self.service.list_orders(user_id=self.user_id + "-none")
+        self.assertEqual(other["orders"], [])
+        self.assertTrue(first["ok"])
+
+    def test_concurrent_pay_cancel_expire_only_one_transition(self):
+        created = self._create_train(quantity=1, key="race-expired", timeout_minutes=-1)
+        order_no = created["order"]["order_no"]
+        self.assertTrue(created["ok"], created)
+
+        def do_pay(_):
+            return self.service.pay_order(order_no)
+
+        def do_cancel(_):
+            return self.service.cancel_order(order_no)
+
+        def do_expire(_):
+            return self.service.expire_overdue()
+
+        with ThreadPoolExecutor(max_workers=16) as executor:
+            futures = []
+            for i in range(5):
+                futures.append(executor.submit(do_pay, i))
+                futures.append(executor.submit(do_cancel, i))
+            for i in range(4):
+                futures.append(executor.submit(do_expire, i))
+            results = [future.result() for future in futures]
+
+        final = self.service.query_order(order_no)
+        self.assertEqual(final["order"]["status"], "CANCELLED")
+        self.assertEqual(self._train_stock(), 10, "库存只应释放一次")
+        actions = [event["action"] for event in final["events"]]
+        self.assertEqual(actions.count("CREATE"), 1)
+        close_events = [a for a in actions if a in ("CANCEL", "EXPIRE")]
+        self.assertEqual(len(close_events), 1, f"不应重复关闭/释放：{actions}")
+        self.assertNotIn("PAY", actions)
+        self.assertTrue(len(results) == 14)
+
+    def test_concurrent_duplicate_idempotency_with_different_payload(self):
+        def place(quantity):
+            return self.service.create_order(
+                "train", quantity, idempotency_key="mixed-key",
+                user_id=self.user_id, departure_date=TEST_DATE,
+                train_number=self.train_number, seat_type=TEST_SEAT,
+            )
+
+        with ThreadPoolExecutor(max_workers=10) as executor:
+            results = list(executor.map(place, [1, 2, 1, 2, 1, 2, 1, 2, 1, 2]))
+
+        successes = [r for r in results if r["ok"]]
+        conflicts = [r for r in results if r.get("code") == "IDEMPOTENCY_CONFLICT"]
+        self.assertTrue(successes, results)
+        self.assertTrue(conflicts, results)
+        # 只有一种参数能成功，且库存只扣一次
+        self.assertEqual(len({r["order"]["order_no"] for r in successes}), 1)
+        self.assertEqual(self._train_stock(), 9)
+        self.assertEqual(self._order_count(), 1)
 
 
 if __name__ == "__main__":

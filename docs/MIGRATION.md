@@ -9,7 +9,7 @@
 | 新项目位置 | `SmartVoyage` |
 | 旧项目位置（保留为备份） | `<旧项目本地备份路径>` |
 | 项目虚拟环境 | `SmartVoyage\.venv`（Python 3.11，已复制） |
-| Milvus 数据 | `SmartVoyage\data\milvus`（已复制，21 条旅游团数据） |
+| Milvus 数据 | `SmartVoyage\data\milvus`（已复制，后扩容至 61 条旅游团数据） |
 | MySQL | 仍使用本机 `localhost:3306/travel_rag`，不随目录迁移 |
 
 ## 2. 已迁移的配置
@@ -34,7 +34,7 @@
 
 - [x] `.venv\Scripts\python.exe -V` → Python 3.11.0
 - [x] `pymilvus / milvus_lite / faiss / langchain / python_a2a / mysql.connector` 导入正常
-- [x] Milvus Lite 从新路径启动成功，`tour_groups` 共 21 条
+- [x] Milvus Lite 从新路径启动成功，`tour_groups` 初始 21 条（2026-12-22 晚扩容至 61 条）
 - [x] 语义检索正常：`亲子游 + 北京` 返回「北京环球影城+故宫4日游」等
 - [x] `scripts/run_all.py` 全量启动 + 一次完整对话（2026-12-22，网页 200，旅游团 RAG 正常）
 

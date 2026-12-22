@@ -6,8 +6,9 @@ import os
 import time
 import uuid
 from datetime import datetime, timezone
+from logging.handlers import RotatingFileHandler
 
-from app.config import project_root
+from app.settings import Config, project_root
 from infra.observability.context import (
     bind_trace_id,
     get_current_span_id,
@@ -16,7 +17,10 @@ from infra.observability.context import (
     pop_span,
     push_span,
 )
+from infra.observability.metrics import record_span_metrics
+from infra.observability.redact import redact_text
 
+_conf = Config()
 _TRACE_FILE = os.path.join(project_root, "logs", "traces.jsonl")
 _MAX_ATTR_LEN = 500
 
@@ -30,7 +34,12 @@ def _get_trace_logger() -> logging.Logger:
     logger.propagate = False
     try:
         os.makedirs(os.path.dirname(_TRACE_FILE), exist_ok=True)
-        handler = logging.FileHandler(_TRACE_FILE, encoding="utf-8")
+        handler = RotatingFileHandler(
+            _TRACE_FILE,
+            maxBytes=_conf.trace_max_bytes,
+            backupCount=_conf.trace_backup_count,
+            encoding="utf-8",
+        )
         handler.setFormatter(logging.Formatter("%(message)s"))
         logger.addHandler(handler)
     except OSError:
@@ -43,14 +52,15 @@ _trace_logger = _get_trace_logger()
 
 def _safe_value(value):
     if isinstance(value, (str, int, float, bool)) or value is None:
-        if isinstance(value, str) and len(value) > _MAX_ATTR_LEN:
-            return value[:_MAX_ATTR_LEN] + "..."
+        if isinstance(value, str):
+            text = redact_text(value, enabled=_conf.trace_redact_pii, max_len=_MAX_ATTR_LEN)
+            return text
         return value
     if isinstance(value, (list, tuple)):
         return [_safe_value(item) for item in value[:20]]
     if isinstance(value, dict):
         return {str(key): _safe_value(val) for key, val in list(value.items())[:20]}
-    return str(value)[:_MAX_ATTR_LEN]
+    return redact_text(str(value), enabled=_conf.trace_redact_pii, max_len=_MAX_ATTR_LEN)
 
 
 class TraceSpan:
@@ -87,6 +97,7 @@ class TraceSpan:
             self.error = f"{exc_type.__name__}: {exc}"
         duration_ms = (time.perf_counter() - self._start_perf) * 1000
         end_time = datetime.now(timezone.utc)
+        safe_attributes = {key: _safe_value(val) for key, val in self.attributes.items()}
         record = {
             "event": "span",
             "trace_id": self.trace_id,
@@ -99,11 +110,19 @@ class TraceSpan:
             "start_time": self._start_time.isoformat(timespec="milliseconds"),
             "end_time": end_time.isoformat(timespec="milliseconds"),
             "duration_ms": round(duration_ms, 2),
-            "attributes": {key: _safe_value(val) for key, val in self.attributes.items()},
+            "attributes": safe_attributes,
         }
         if self.error:
             record["error"] = _safe_value(self.error)
         _trace_logger.info(json.dumps(record, ensure_ascii=False, default=str))
+        record_span_metrics(
+            component=self.component,
+            operation=self.operation,
+            kind=self.kind,
+            status=self.status,
+            duration_ms=duration_ms,
+            attributes=safe_attributes,
+        )
         return False
 
     def set_attribute(self, key: str, value) -> "TraceSpan":

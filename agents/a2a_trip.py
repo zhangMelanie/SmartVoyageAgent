@@ -117,9 +117,11 @@ from langchain.agents import create_tool_calling_agent, AgentExecutor
 from datetime import datetime  # 时间处理
 import pytz  # 时区库
 
-from app.config import Config  # 项目配置
+from app.settings import Config  # 项目配置
 from app.logging import logger  # 日志模块
+import os
 from infra.observability import extract_task_trace, trace_span
+from infra.request_context import extract_task_session
 from infra.observability.langchain import TracingCallbackHandler, trace_config
 
 conf = Config()  # 全局配置实例
@@ -136,7 +138,7 @@ llm = ChatOpenAI(
 
 # ==================== MCP 客户端配置 ====================
 # MCP Server 运行在 8003 端口，提供行程相关的工具（查询 + 预订）
-MCP_URL = "http://127.0.0.1:8003"
+MCP_URL = os.getenv("MCP_TRIP_URL", "http://127.0.0.1:8003")
 
 
 # ==================== 行程查询函数 ====================
@@ -174,13 +176,18 @@ async def query_trip(conversation: str) -> dict:
 2. 用户确认预订时调用 order_car_rental / order_tour_group / order_insurance。
    工具会创建订单并锁定库存，返回 CREATED 状态、订单号和支付截止时间；
 3. 支付调用 pay_order；取消未支付订单调用 cancel_order；已支付退款调用 refund_order；
-   查询订单调用 query_order；
-4. 不要声称订单已支付，除非工具返回 status=PAID；不要编造订单号或状态。
+   查询订单调用 query_order；查询当前会话订单列表调用 list_orders；
+4. 汇率换算调用 query_exchange_rate；查询目的地公共假期调用 query_public_holidays；
+   这两个工具是真实外部 API（Frankfurter / Nager.Date），回答时注明数据来源；
+5. 不要声称订单已支付，除非工具返回 status=PAID；不要编造订单号、状态、汇率或假期；
+6. 查询旅游团时，如用户给了预算或天数限制，把它们转成 max_price / min_days / max_days 参数。
 
 查询到结果后，请用清晰的中文格式化输出，格式如下：
 - 租车：取车城市 到 还车城市 日期: 车型XX，公司XX，价格XX元/天，余量XX
 - 旅游团：城市 团名: 天数XX天，价格XX元，余位XX/总数XX，亮点XX，出发日期列表
 - 保险：保险类型: 名称XX，价格XX元/份，保障范围XX，保险公司XX
+- 汇率：金额 源货币 = 换算金额 目标货币（汇率 XX，数据来源 Frankfurter）
+- 假期：国家 年份 共 XX 天，列出日期和名称（数据来源 Nager.Date）
 - 订单：订单号XX，状态XX，金额XX，支付截止时间XX，下一步操作XX
 当前日期是{current_date}。"""),
             ("human", "{input}"),  # 用户输入会替换到这里
@@ -263,8 +270,14 @@ agent_card = AgentCard(
         # 技能7：订单状态管理
         AgentSkill(
             name="manage orders",
-            description="支付、取消、退款或查询行程订单，订单状态包括 CREATED/PAID/CANCELLED/REFUNDED",
-            examples=["支付订单 SV20261222120000ABCD1234", "取消未支付订单"]
+            description="支付、取消、退款、查询行程订单或当前会话订单列表，订单状态包括 CREATED/PAID/CANCELLED/REFUNDED",
+            examples=["支付订单 SV20261222120000ABCD1234", "取消未支付订单", "查看我的行程订单"]
+        ),
+        # 技能8：真实旅行信息（汇率 / 公共假期）
+        AgentSkill(
+            name="travel info",
+            description="查询真实汇率换算与目的地公共假期（Frankfurter / Nager.Date）",
+            examples=["1000人民币换多少日元", "2027年日本有哪些公共假期"]
         )
     ]
 )
@@ -309,6 +322,7 @@ class TripServer(A2AServer):
         """
         # ========== 步骤0：恢复 trace 上下文 ==========
         extract_task_trace(task)
+        extract_task_session(task)
 
         # ========== 步骤1：提取输入 ==========
         content = (task.message or {}).get("content", {})
@@ -374,4 +388,4 @@ if __name__ == "__main__":
         print(f"- {skill.name}: {skill.description}")
 
     # 启动 A2A 服务器，监听 5007 端口
-    run_server(trip_server, host="127.0.0.1", port=5007)
+    run_server(trip_server, host=conf.bind_host, port=int(os.getenv("A2A_TRIP_PORT", "5007")))

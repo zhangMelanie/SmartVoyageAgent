@@ -4,7 +4,7 @@
     .venv\\Scripts\\python.exe -m scripts.sql.init_tour_group_inventory
 
 行为：
-- 首次运行：从 ``domain/rag/tour_catalog.py`` 插入 21 条库存；
+- 首次运行：从 ``domain/rag/tour_catalog.py`` 插入 61 条库存；
 - 重复运行：只更新团名/价格/总名额，不重置 ``remaining_seats``，
   避免把已经下单扣掉的库存覆盖回去。
 
@@ -16,7 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-from app.config import get_connection
+from infra.db import get_connection
 from domain.rag.tour_catalog import TOUR_GROUPS
 
 

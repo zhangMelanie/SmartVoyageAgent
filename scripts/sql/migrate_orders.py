@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-from app.config import get_connection
+from infra.db import get_connection
 
 
 def main() -> int:

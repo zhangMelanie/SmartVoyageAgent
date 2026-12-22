@@ -12,12 +12,14 @@
 由 ``order_tools`` 统一注册。
 """
 
+import os
 import json
 
 from python_a2a import FastMCP, create_fastapi_app
 import uvicorn
 
-from app.config import Config, get_connection_with_retry
+from app.settings import Config
+from infra.db import get_connection_with_retry
 from app.logging import logger
 from agents.order_tools import register_order_tools
 from infra.observability import traced_tool
@@ -30,6 +32,7 @@ from domain.providers.base import ProviderError
 from domain.providers.factory import get_trip_provider
 from domain.rag.retrieval import search_tour_groups as rag_search_tour_groups
 from infra.format import DateEncoder
+from infra.external import ExternalAPIError, query_exchange_rate, query_public_holidays
 
 
 conf = Config()
@@ -77,8 +80,11 @@ class TripService:
                            insurance_type)
 
     @traced_tool("mcp-trip")
-    def query_tour_group(self, query_text: str, city: str = None) -> str:
+    def query_tour_group(self, query_text: str, city: str = None,
+                         max_price: float = None, min_days: int = None,
+                         max_days: int = None) -> str:
         logger.info(f"查询旅游团: query='{query_text}', city='{city}', "
+                    f"max_price={max_price}, days={min_days}-{max_days}, "
                     f"mode='{conf.tour_retrieval_mode}'")
         try:
             tour_list = rag_search_tour_groups(
@@ -87,6 +93,9 @@ class TripService:
                 limit=5,
                 mode=conf.tour_retrieval_mode,
                 candidate_limit=conf.tour_retrieval_candidates,
+                max_price=max_price,
+                min_days=min_days,
+                max_days=max_days,
             )
             if not tour_list:
                 return json.dumps({
@@ -163,6 +172,29 @@ class TripService:
         )
         return order_result_to_json(result)
 
+    # ==================== 真实外部 API（汇率 / 公共假期） ====================
+
+    @traced_tool("mcp-trip")
+    def query_exchange_rate(self, base_currency: str, quote_currency: str,
+                            amount: float = 1.0) -> str:
+        logger.info(f"查询汇率: {base_currency}->{quote_currency}, amount={amount}")
+        try:
+            data = query_exchange_rate(base_currency, quote_currency, amount)
+            return json.dumps({"status": "success", "data": data},
+                              ensure_ascii=False, default=str)
+        except ExternalAPIError as exc:
+            return json.dumps({"status": "error", "message": str(exc)}, ensure_ascii=False)
+
+    @traced_tool("mcp-trip")
+    def query_public_holidays(self, country_code: str, year: int = None) -> str:
+        logger.info(f"查询公共假期: {country_code}, {year}")
+        try:
+            data = query_public_holidays(country_code, year)
+            return json.dumps({"status": "success", "data": data},
+                              ensure_ascii=False, default=str)
+        except ExternalAPIError as exc:
+            return json.dumps({"status": "error", "message": str(exc)}, ensure_ascii=False)
+
     # ==================== 订单管理（供 order_tools 调用） ====================
 
     @traced_tool("mcp-trip")
@@ -181,6 +213,10 @@ class TripService:
     def query_order(self, order_no: str) -> dict:
         return self.order_service.query_order(order_no)
 
+    @traced_tool("mcp-trip")
+    def list_orders(self, user_id: str = None, status: str = None, limit: int = 20) -> dict:
+        return self.order_service.list_orders(user_id=user_id, status=status, limit=limit)
+
 
 def create_trip_mcp_server():
     trip_mcp = FastMCP(name="TripTools")
@@ -195,10 +231,37 @@ def create_trip_mcp_server():
 
     @trip_mcp.tool(
         name="query_tour_group",
-        description="查询旅游团信息（语义搜索），参数：query_text(查询描述，如'想看雪山的地方')，city(城市过滤，可选)"
+        description=(
+            "查询旅游团信息（语义搜索 + 结构化过滤）。参数：query_text(查询描述，如'想看雪山的地方')，"
+            "city(城市过滤，可选)，max_price(人均最高预算，可选)，min_days(最少天数，可选)，"
+            "max_days(最多天数，可选)"
+        )
     )
-    def query_tour_group(query_text: str, city: str = None) -> str:
-        return service.query_tour_group(query_text, city)
+    def query_tour_group(query_text: str, city: str = None, max_price: float = None,
+                         min_days: int = None, max_days: int = None) -> str:
+        return service.query_tour_group(query_text, city, max_price, min_days, max_days)
+
+    @trip_mcp.tool(
+        name="query_exchange_rate",
+        description=(
+            "查询真实汇率并换算金额（数据来源 Frankfurter / 欧洲央行参考汇率）。参数："
+            "base_currency(源货币，3位代码如CNY), quote_currency(目标货币如USD/JPY/EUR), "
+            "amount(金额，默认1)"
+        )
+    )
+    def query_exchange_rate_tool(base_currency: str, quote_currency: str,
+                                 amount: float = 1.0) -> str:
+        return service.query_exchange_rate(base_currency, quote_currency, amount)
+
+    @trip_mcp.tool(
+        name="query_public_holidays",
+        description=(
+            "查询目的地国家/地区的公共假期（数据来源 Nager.Date）。参数："
+            "country_code(ISO两位国家代码，如CN、JP、TH、FR), year(年份，可选，默认今年)"
+        )
+    )
+    def query_public_holidays_tool(country_code: str, year: int = None) -> str:
+        return service.query_public_holidays(country_code, year)
 
     @trip_mcp.tool(
         name="query_insurance",
@@ -251,7 +314,7 @@ def create_trip_mcp_server():
     start_expiry_worker()
     app = create_fastapi_app(mcp_server=trip_mcp)
     install_trace_middleware(app)
-    uvicorn.run(app, host="0.0.0.0", port=8003)
+    uvicorn.run(app, host=os.getenv("BIND_HOST", "0.0.0.0"), port=int(os.getenv("MCP_TRIP_PORT", "8003")))
 
 
 if __name__ == '__main__':

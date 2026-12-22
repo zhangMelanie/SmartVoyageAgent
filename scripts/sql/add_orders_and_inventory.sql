@@ -52,3 +52,14 @@ CREATE TABLE IF NOT EXISTS tour_group_inventory (
     UNIQUE KEY uk_tour_name (tour_name),
     CONSTRAINT chk_tour_remaining CHECK (remaining_seats >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='旅游团报名库存（事务扣减用）';
+-- ==================== 订单审计事件表 ====================
+CREATE TABLE IF NOT EXISTS order_events (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    order_no VARCHAR(40) NOT NULL COMMENT '订单号',
+    from_status VARCHAR(20) NULL COMMENT '变更前状态',
+    to_status VARCHAR(20) NOT NULL COMMENT '变更后状态',
+    action VARCHAR(30) NOT NULL COMMENT 'CREATE/PAY/CANCEL/REFUND/EXPIRE',
+    detail JSON NULL COMMENT '支付流水号、取消原因等',
+    created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '事件时间',
+    KEY idx_order_events_order (order_no, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='订单状态流转审计';

@@ -47,12 +47,14 @@ from langchain.agents import create_tool_calling_agent, AgentExecutor
 # create_tool_calling_agent: 创建基于工具调用的 Agent
 # AgentExecutor: Agent 执行器，负责运行 Agent 循环
 
-from app.config import Config  # 项目配置（模型地址、API Key等）
+from app.settings import Config  # 项目配置（模型地址、API Key等）
 from datetime import datetime  # 时间处理，用于获取当前日期
 import pytz  # 时区库，用于转换到 Asia/Shanghai 时区
 
 from app.logging import logger  # 日志模块
+import os
 from infra.observability import extract_task_trace, trace_span
+from infra.request_context import extract_task_session
 from infra.observability.langchain import TracingCallbackHandler, trace_config
 
 
@@ -68,7 +70,7 @@ llm = ChatOpenAI(
 )
 
 # MCP 服务器运行在 8002 端口
-MCP_URL = "http://127.0.0.1:8002"
+MCP_URL = os.getenv("MCP_WEATHER_URL", "http://127.0.0.1:8002")
 
 
 # ==================== Agent Card（代理卡片） ====================
@@ -234,6 +236,7 @@ class WeatherQueryServer(A2AServer):
         """
         # ========== 步骤0：恢复 trace 上下文 ==========
         extract_task_trace(task)
+        extract_task_session(task)
 
         # ========== 步骤1：提取输入 ==========
         # 从任务消息中获取内容（A2A 协议中，消息以字典格式存储）
@@ -306,4 +309,4 @@ if __name__ == "__main__":
     print("\n技能:")
     for skill in weather_server.agent_card.skills:
         print(f"- {skill.name}: {skill.description}")
-    run_server(weather_server, host="127.0.0.1", port=5005)
+    run_server(weather_server, host=conf.bind_host, port=int(os.getenv("A2A_WEATHER_PORT", "5005")))

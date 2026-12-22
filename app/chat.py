@@ -153,6 +153,7 @@ _call_agent_intent() 内部路由:
 # ==================== 导入依赖 ====================
 import asyncio  # 异步IO库，用于并发调用多个 agent（异步网络请求）
 import json  # JSON处理，用于解析大模型的JSON输出和序列化数据
+import threading  # 共享 LLM / A2A 客户端初始化的双重检查锁
 import uuid  # 唯一标识符生成，用于给每个任务分配唯一ID
 from datetime import datetime  # 时间处理，用于获取当前日期和时间戳
 import pytz  # 时区库，用于将时间转换到 Asia/Shanghai 时区
@@ -172,7 +173,11 @@ from langchain_openai import ChatOpenAI  # LangChain 的大模型接口，兼容
 from langchain_core.prompts import ChatPromptTemplate  # LangChain 的提示模板类
 
 # 导入项目内部模块
-from app.config import Config, get_pool  # 配置模块（模型地址、API Key、意图映射等）及数据库连接池
+from app.settings import Config  # 配置模块（模型地址、API Key、意图映射等）
+from infra.db import get_pool  # MySQL 连接池
+from app.session_store import ensure_session
+from infra.request_context import bind_session_id
+from infra.observability.redact import redact_text
 from app.logging import logger  # 日志模块，用于记录运行日志
 from app.prompts import SmartVoyagePrompts  # Prompt 模板管理
 from app.memory import ConversationMemory  # 记忆管理（短期记忆、用户偏好、任务上下文）
@@ -185,6 +190,75 @@ from infra.observability import (
 from infra.observability.langchain import TracingCallbackHandler, trace_config
 
 conf = Config()  # 全局配置实例，包含模型参数、意图映射等
+
+# ==================== 进程级共享资源 ====================
+# A2AClient 构造时会探测 /agent.json（不可达时可能等待超时）；
+# LLM 与代理网络都是无状态的，按进程共享，避免每个会话重复初始化。
+_shared_llm = None
+_shared_network = None
+_shared_lock = threading.Lock()
+
+_FALLBACK_CARDS = {
+    "WeatherQueryAssistant": {
+        "description": "天气查询助手：调用和风天气 API 查询城市天气",
+        "skills": ["天气查询: 根据城市和日期查询天气"],
+    },
+    "TicketAssistant": {
+        "description": "票务助手：查询与预订火车票、机票、演出票，管理票务订单",
+        "skills": [
+            "query train: 查询火车票",
+            "query flight: 查询机票",
+            "query concert: 查询演出票",
+            "manage orders: 下单、支付、取消、退款、查询订单",
+        ],
+    },
+    "TripAssistant": {
+        "description": "行程管家：租车、旅游团 RAG 推荐、保险、汇率与公共假期",
+        "skills": [
+            "query car rental: 查询租车",
+            "query tour group: 语义搜索旅游团",
+            "query insurance: 查询旅行保险",
+            "manage orders: 行程订单管理",
+            "travel info: 汇率换算与公共假期",
+        ],
+    },
+}
+
+
+def _get_shared_llm():
+    global _shared_llm
+    if _shared_llm is None:
+        with _shared_lock:
+            if _shared_llm is None:
+                _shared_llm = ChatOpenAI(
+                    model=conf.model_name,
+                    api_key=conf.api_key,
+                    base_url=conf.base_url,
+                    temperature=0.1,
+                    callbacks=[TracingCallbackHandler(component="chat.llm")],
+                )
+    return _shared_llm
+
+
+def _get_shared_network() -> AgentNetwork:
+    global _shared_network
+    if _shared_network is None:
+        with _shared_lock:
+            if _shared_network is None:
+                network = AgentNetwork(name="旅行助手网络")
+                urls = {
+                    "WeatherQueryAssistant": conf.weather_agent_url,
+                    "TicketAssistant": conf.ticket_agent_url,
+                    "TripAssistant": conf.trip_agent_url,
+                }
+                for name, url in urls.items():
+                    # 构造时用短超时探测卡片，避免服务未启动时阻塞会话创建；
+                    # 实际调用任务的超时仍为 120s。
+                    client = A2AClient(url, timeout=0.3)
+                    client.timeout = 120
+                    network.add(name, client)
+                _shared_network = network
+    return _shared_network
 
 
 class ChatService:
@@ -200,43 +274,37 @@ class ChatService:
         print(response)                  # 打印助手回复
     """
 
-    def __init__(self):
+    def __init__(self, session_id: str = "default"):
         """
-        初始化 ChatService 实例
+        初始化 ChatService 实例（每个会话一个实例，由 SessionManager 缓存）
 
         完成以下初始化工作：
         1. 配置子代理网络（注册天气代理和票务代理）
         2. 初始化大模型连接
-        3. 初始化记忆管理器
+        3. 初始化当前会话的记忆管理器
         4. 初始化对话历史和工具列表缓存
         """
-        # ========== 1. 配置 A2A 代理网络 ==========
-        # 记录每个子代理的访问地址
-        self.agent_urls = {
-            "WeatherQueryAssistant": "http://localhost:5005",  # 天气查询代理的地址
-            "TicketAssistant": "http://localhost:5006",        # 票务代理的地址
-            "TripAssistant": "http://localhost:5007"           # 行程管家代理的地址
-        }
-        # 创建代理网络实例，给它起个名字
-        self.agent_network = AgentNetwork(name="旅行助手网络")
-        # 向网络中注册子代理，使用自定义超时（120秒），避免子代理 LLM+MCP 调用链超时
-        self.agent_network.add("WeatherQueryAssistant", A2AClient("http://localhost:5005", timeout=120))
-        self.agent_network.add("TicketAssistant", A2AClient("http://localhost:5006", timeout=120))
-        self.agent_network.add("TripAssistant", A2AClient("http://localhost:5007", timeout=120))
+        self.session_id = session_id or "default"
+        # 同一会话的请求串行执行，避免 messages / memory 并发交错
+        self._lock = None
+        self._lock_loop = None
 
-        # ========== 2. 初始化大模型连接 ==========
-        # 使用 LangChain 的 ChatOpenAI 接口连接大模型
-        # SiliconFlow 兼容 OpenAI API 格式，所以可以用 ChatOpenAI
-        self.llm = ChatOpenAI(
-            model=conf.model_name,     # 模型名称，如 "Qwen/Qwen2.5-72B-Instruct"
-            api_key=conf.api_key,      # API 密钥
-            base_url=conf.base_url,    # API 基础地址
-            temperature=0.1,           # 温度参数：越小输出越确定、越稳定（0.1表示比较严谨）
-            callbacks=[TracingCallbackHandler(component="chat.llm")],
-        )
+        # ========== 1. 配置 A2A 代理网络（进程级共享） ==========
+        # 记录每个子代理的访问地址（支持环境变量覆盖，便于 Docker 部署）
+        self.agent_urls = {
+            "WeatherQueryAssistant": conf.weather_agent_url,
+            "TicketAssistant": conf.ticket_agent_url,
+            "TripAssistant": conf.trip_agent_url,
+        }
+        self.agent_network = _get_shared_network()
+
+        # ========== 2. 初始化大模型连接（进程级共享） ==========
+        self.llm = _get_shared_llm()
 
         # ========== 3. 初始化记忆和对话状态 ==========
-        self.memory = ConversationMemory(short_term_limit=10)  # 短期记忆最多保留10条对话
+        self.memory = ConversationMemory(
+            short_term_limit=conf.short_term_limit, session_id=self.session_id
+        )
         self.messages = []           # 对话消息列表，格式：[{"role": "user/assistant", "content": "..."}]
         self.conversation_history = ""  # 完整对话历史字符串，用于调试和展示
         self._available_tools_text = "" # 缓存的可用工具列表文本，避免重复查询
@@ -304,6 +372,7 @@ class ChatService:
         try:
             # 注入全局连接池（懒加载创建），后续记忆读写按需从池中借还连接
             self.memory.set_db_pool(get_pool())
+            ensure_session(self.session_id)
             logger.info("数据库连接池初始化成功")
 
             # 从数据库恢复记忆数据
@@ -315,7 +384,7 @@ class ChatService:
             for msg in self.memory.short_term_messages:
                 self.messages.append({"role": msg["role"], "content": msg["content"]})
 
-            logger.info(f"记忆加载完成: 偏好={len(self.memory.user_profile)}项, "
+            logger.info(f"会话 {self.session_id} 记忆加载完成: 偏好={len(self.memory.user_profile)}项, "
                         f"历史={len(self.memory.entity_history)}条, 对话={len(self.memory.short_term_messages)}条")
         except Exception as e:
             logger.warning(f"数据库连接池初始化失败: {e}")
@@ -366,7 +435,8 @@ class ChatService:
                     id="task-" + str(uuid.uuid4()),
                     message=msg.to_dict(),
                     metadata={"trace_id": trace_id,
-                              "parent_span_id": span.span_id},
+                              "parent_span_id": span.span_id,
+                              "session_id": self.session_id},
                 )
                 raw_response = await asyncio.get_event_loop().run_in_executor(
                     None, lambda: _send_weather_task(task)
@@ -475,7 +545,8 @@ class ChatService:
 
         # 规则2：多意图但全部为独立查询类，无需分步规划
         independent_intents = {"weather", "flight", "train", "concert", "attraction",
-                               "car_rental", "tour_group", "insurance", "trip_order"}
+                               "car_rental", "tour_group", "insurance", "trip_order",
+                               "travel_info"}
         for intent in intents:
             if intent not in independent_intents:
                 # 存在需要分步的意图（如 order），不跳过
@@ -555,7 +626,7 @@ class ChatService:
             # 对于票务查询类意图，提取关键实体（城市、日期等）保存到记忆中
             # 这样后续对话可以引用这些实体（多轮对话场景）
             # extract_entities 内部已自动持久化到数据库
-            if intent in ["flight", "train", "concert", "car_rental", "tour_group", "insurance"]:
+            if intent in ["flight", "train", "concert", "car_rental", "tour_group", "insurance", "travel_info"]:
                 self.memory.extract_entities(intent, query_str)
                 self.memory.update_task_context({"type": intent, "query": query_str})
 
@@ -588,7 +659,8 @@ class ChatService:
                         id="task-" + str(uuid.uuid4()),
                         message=msg.to_dict(),
                         metadata={"trace_id": trace_id,
-                                  "parent_span_id": span.span_id},
+                                  "parent_span_id": span.span_id,
+                                  "session_id": self.session_id},
                     )
                     raw_response = await asyncio.get_event_loop().run_in_executor(
                         None, lambda: _send_task(task)
@@ -620,7 +692,7 @@ class ChatService:
                 return chain.invoke({"query": query_str, "raw_response": agent_result},
                                     config=trace_config()).content.strip()
             elif agent_name == "TripAssistant":
-                chain = SmartVoyagePrompts.summarize_ticket_prompt() | self.llm
+                chain = SmartVoyagePrompts.summarize_trip_prompt() | self.llm
                 return chain.invoke({"query": query_str, "raw_response": agent_result},
                                     config=trace_config()).content.strip()
             else:
@@ -727,21 +799,44 @@ class ChatService:
 
         return final_response
 
+    def _get_lock(self) -> asyncio.Lock:
+        """按事件循环惰性创建会话锁。"""
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+        if self._lock is None or self._lock_loop is not loop:
+            self._lock = asyncio.Lock()
+            self._lock_loop = loop
+        return self._lock
+
+    def _trace_input(self, user_input: str):
+        if not conf.trace_record_input:
+            return None
+        return redact_text(user_input, enabled=conf.trace_redact_pii,
+                           max_len=conf.trace_input_max_len)
+
     async def chat(self, user_input: str, trace_id: str = None) -> str:
-        """对话入口：绑定 trace_id 并记录整条请求的根 span。"""
+        """对话入口：绑定 trace/session 上下文、串行化同会话请求并记录根 span。"""
         trace_id = bind_trace_id(trace_id or new_trace_id())
-        with trace_span(
-            "chat.request", component="chat", kind="request",
-            attributes={"trace_id": trace_id, "input": user_input,
-                        "input_len": len(user_input)},
-        ) as span:
-            try:
-                answer = await self._chat(user_input)
-                span.set_attribute("output_len", len(answer))
-                return answer
-            except Exception as exc:  # noqa: BLE001
-                span.set_error(exc)
-                raise
+        bind_session_id(self.session_id)
+        async with self._get_lock():
+            attributes = {"trace_id": trace_id, "input_len": len(user_input),
+                          "session_id": self.session_id}
+            preview = self._trace_input(user_input)
+            if preview is not None:
+                attributes["input"] = preview
+            with trace_span(
+                "chat.request", component="chat", kind="request",
+                attributes=attributes,
+            ) as span:
+                try:
+                    answer = await self._chat(user_input)
+                    span.set_attribute("output_len", len(answer))
+                    return answer
+                except Exception as exc:  # noqa: BLE001
+                    span.set_error(exc)
+                    raise
 
     async def _chat(self, user_input: str) -> str:
         """
@@ -777,8 +872,11 @@ class ChatService:
 
             # ========== 步骤2：处理特殊情况 ==========
             if "out_of_scope" in intents:
-                # 用户输入超出系统能力范围，返回追问消息
-                response = follow_up_message
+                # 用户输入超出系统能力范围，返回追问消息；模型没给提示时兜底
+                response = follow_up_message or (
+                    "抱歉，我目前专注于旅行相关服务：天气、车票/机票/演出票、租车、保险、"
+                    "旅游团推荐、汇率换算、公共假期和订单管理。你可以换个旅行相关的问题试试。"
+                )
             elif follow_up_message != "":
                 # 意图不明确，需要追问用户
                 response = follow_up_message
@@ -862,13 +960,19 @@ class ChatService:
         for agent_name in self.agent_network.agents.keys():
             agent_card = self.agent_network.get_agent_card(agent_name)
             agent_url = self.agent_urls.get(agent_name, "未知地址")
+            fallback = _FALLBACK_CARDS.get(agent_name, {})
+            valid_card = agent_card is not None and agent_card.name not in ("Unknown Agent", "")
+            skills = ([s.name + ": " + s.description for s in agent_card.skills]
+                      if valid_card and agent_card.skills else fallback.get("skills", []))
+            description = (agent_card.description
+                           if valid_card and agent_card.description
+                           else fallback.get("description", "A2A 子代理"))
             cards.append({
                 "name": agent_name,
-                # 将每个技能对象格式化为 "技能名: 技能描述" 的字符串
-                "skills": [s.name + ": " + s.description for s in agent_card.skills],
-                "description": agent_card.description,
+                "skills": skills,
+                "description": description,
                 "url": agent_url,
-                "status": "在线"
+                "status": "在线",
             })
         return cards
 
@@ -884,14 +988,22 @@ class ChatService:
                 - entity_history: 最近5条实体记录
         """
         return {
+            "session_id": self.session_id,
             "short_term_messages": [
                 {"role": "用户" if m["role"] == "user" else "助手", "content": m["content"], "timestamp": m["timestamp"]}
-                for m in self.memory.short_term_messages[-5:]
+                for m in self.memory.short_term_messages[-10:]
             ],
             "user_profile": self.memory.user_profile,
             "current_task": self.memory.current_task,
             "entity_history": self.memory.entity_history[-5:]
         }
+
+    def get_history_messages(self) -> list:
+        """返回当前会话的短期消息（用于刷新页面 / 切换会话时恢复对话）。"""
+        return [
+            {"role": m["role"], "content": m["content"], "timestamp": m.get("timestamp", "")}
+            for m in self.memory.short_term_messages
+        ]
 
     def clear_memory(self):
         """
@@ -905,19 +1017,25 @@ class ChatService:
         self.conversation_history = ""
 
     async def chat_stream(self, user_input: str, trace_id: str = None):
-        """流式对话入口：绑定 trace_id 并记录根 span。"""
+        """流式对话入口：绑定 trace/session 上下文并记录根 span。"""
         trace_id = bind_trace_id(trace_id or new_trace_id())
-        with trace_span(
-            "chat.request.stream", component="chat", kind="request",
-            attributes={"trace_id": trace_id, "input": user_input,
-                        "input_len": len(user_input)},
-        ) as span:
-            try:
-                async for chunk in self._chat_stream(user_input):
-                    yield chunk
-            except Exception as exc:  # noqa: BLE001
-                span.set_error(exc)
-                raise
+        bind_session_id(self.session_id)
+        async with self._get_lock():
+            attributes = {"trace_id": trace_id, "input_len": len(user_input),
+                          "session_id": self.session_id}
+            preview = self._trace_input(user_input)
+            if preview is not None:
+                attributes["input"] = preview
+            with trace_span(
+                "chat.request.stream", component="chat", kind="request",
+                attributes=attributes,
+            ) as span:
+                try:
+                    async for chunk in self._chat_stream(user_input):
+                        yield chunk
+                except Exception as exc:  # noqa: BLE001
+                    span.set_error(exc)
+                    raise
 
     async def _chat_stream(self, user_input: str):
         """
@@ -945,7 +1063,10 @@ class ChatService:
             intents, user_queries, follow_up_message = self.intent_agent(user_input)
 
             if "out_of_scope" in intents:
-                response = follow_up_message
+                response = follow_up_message or (
+                    "抱歉，我目前专注于旅行相关服务：天气、车票/机票/演出票、租车、保险、"
+                    "旅游团推荐、汇率换算、公共假期和订单管理。你可以换个旅行相关的问题试试。"
+                )
                 yield response
             elif follow_up_message != "":
                 response = follow_up_message
@@ -1009,7 +1130,7 @@ class ChatService:
                 yield chunk.content if hasattr(chunk, 'content') else str(chunk)
 
         elif agent_name:
-            if intent in ["flight", "train", "concert", "car_rental", "tour_group", "insurance"]:
+            if intent in ["flight", "train", "concert", "car_rental", "tour_group", "insurance", "travel_info"]:
                 self.memory.extract_entities(intent, query_str)
                 self.memory.update_task_context({"type": intent, "query": query_str})
 
@@ -1034,7 +1155,8 @@ class ChatService:
                             id="task-" + str(uuid.uuid4()),
                             message=msg.to_dict(),
                             metadata={"trace_id": trace_id,
-                                      "parent_span_id": span.span_id},
+                                      "parent_span_id": span.span_id,
+                                      "session_id": self.session_id},
                         )
                         raw_response = await asyncio.get_event_loop().run_in_executor(
                             None, lambda: _send_task(task)
@@ -1054,8 +1176,10 @@ class ChatService:
 
                 if agent_name == "WeatherQueryAssistant":
                     chain = SmartVoyagePrompts.summarize_weather_prompt() | self.llm
-                elif agent_name in ("TicketQueryAssistant", "TicketAssistant", "TripAssistant"):
+                elif agent_name in ("TicketQueryAssistant", "TicketAssistant"):
                     chain = SmartVoyagePrompts.summarize_ticket_prompt() | self.llm
+                elif agent_name == "TripAssistant":
+                    chain = SmartVoyagePrompts.summarize_trip_prompt() | self.llm
                 else:
                     yield agent_result
                     return

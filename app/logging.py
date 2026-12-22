@@ -1,51 +1,100 @@
+"""应用日志：控制台可读文本 + 文件 JSON Lines（含 trace_id / session_id）。
+
+- 文件日志使用 RotatingFileHandler，默认 10MB × 5；
+- 每条日志自动附带当前上下文的 trace_id 与 session_id；
+- 可通过 ``LOG_JSON=0`` 关闭 JSON 文件格式。
 """
-需求：为SmartVoyage项目创建和配置日志记录器
-思路步骤：
-1. 导入必要的模块（logging、os、Config）
-2. 定义setup_logger函数配置日志记录器
-3. 创建日志文件夹（如果不存在）
-4. 获取并配置日志记录器（设置级别、防止重复输出）
-5. 定义日志格式
-6. 创建控制台处理器（输出INFO级别日志）
-7. 创建文件处理器（输出DEBUG级别日志）
-8. 将处理器添加到日志记录器中（避免重复添加）
-9. 初始化并返回配置好的日志记录器
-10. 创建项目的全局日志记录器实例
-"""
+
+import json
 import logging
 import os
+from datetime import datetime, timezone
+from logging.handlers import RotatingFileHandler
 
-from app.config import Config
+from app.settings import Config
 
 
-def setup_logger(name, log_file='logs/app.log'):
-    # 创建日志文件夹
+class ContextFilter(logging.Filter):
+    """把 trace/session 上下文注入日志记录。"""
+
+    def filter(self, record):
+        try:
+            from infra.observability.context import get_trace_id
+            from infra.request_context import get_session_id
+
+            record.trace_id = get_trace_id() or "-"
+            record.session_id = get_session_id() or "-"
+        except Exception:  # noqa: BLE001 - 日志不能因为上下文导入失败而中断
+            record.trace_id = "-"
+            record.session_id = "-"
+        return True
+
+
+class JsonFormatter(logging.Formatter):
+    """一行一个 JSON 对象，便于 grep / jq / 日志采集。"""
+
+    def format(self, record):
+        payload = {
+            "timestamp": datetime.fromtimestamp(record.created, tz=timezone.utc)
+            .isoformat(timespec="milliseconds"),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+            "trace_id": getattr(record, "trace_id", "-"),
+            "session_id": getattr(record, "session_id", "-"),
+        }
+        if record.exc_info:
+            payload["exc_info"] = self.formatException(record.exc_info)
+        return json.dumps(payload, ensure_ascii=False, default=str)
+
+
+class ConsoleFormatter(logging.Formatter):
+    """控制台格式：时间 级别 模块 [trace/session] 消息。"""
+
+    def format(self, record):
+        trace_id = getattr(record, "trace_id", "-")
+        trace_short = trace_id[:8] if trace_id and trace_id != "-" else "-"
+        base = (
+            f"{self.formatTime(record, '%Y-%m-%d %H:%M:%S')} "
+            f"{record.levelname:<7} {record.name} [{trace_short}] {record.getMessage()}"
+        )
+        if record.exc_info:
+            base += "\n" + self.formatException(record.exc_info)
+        return base
+
+
+def setup_logger(name: str, log_file: str = None):
+    conf = Config()
+    log_file = log_file or conf.log_file
     os.makedirs(os.path.dirname(log_file), exist_ok=True)
 
-    # 获取日志记录器
     logger = logging.getLogger(name)
     logger.setLevel(logging.DEBUG)
-    # 防止重复输出的关键！
     logger.propagate = False
 
-    # 定义日志格式
-    formatter = logging.Formatter('%(name)s - %(asctime)s - %(levelname)s - %(message)s')
+    if not logger.handlers:
+        context_filter = ContextFilter()
 
-    # 创建控制台处理器
-    console_handler = logging.StreamHandler()
-    console_handler.setFormatter(formatter)
-    console_handler.setLevel(logging.INFO)  # 每个日志处理器可以单独设置日志级别，但是这个日志级别必须高于或等于处理器级别
+        console_handler = logging.StreamHandler()
+        console_handler.setFormatter(ConsoleFormatter())
+        console_handler.setLevel(getattr(logging, conf.log_level, logging.INFO))
+        console_handler.addFilter(context_filter)
 
-    # 创建文件处理器
-    file_handler = logging.FileHandler(filename=log_file, encoding="utf-8", mode="a")
-    file_handler.setFormatter(formatter)
-    file_handler.setLevel(logging.DEBUG)
+        file_handler = RotatingFileHandler(
+            filename=log_file,
+            maxBytes=conf.log_max_bytes,
+            backupCount=conf.log_backup_count,
+            encoding="utf-8",
+            mode="a",
+        )
+        file_handler.setFormatter(JsonFormatter() if conf.log_json else ConsoleFormatter())
+        file_handler.setLevel(logging.DEBUG)
+        file_handler.addFilter(context_filter)
 
-    # 将处理器添加到日志记录器中
-    if not logger.handlers:  # 先进行判断，再进行添加。避免重复添加处理器
         logger.addHandler(console_handler)
         logger.addHandler(file_handler)
 
     return logger
 
-logger = setup_logger('SmartVoyage', Config().log_file)
+
+logger = setup_logger("SmartVoyage")
