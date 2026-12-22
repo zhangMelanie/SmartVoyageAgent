@@ -36,7 +36,7 @@
 - [x] `pymilvus / milvus_lite / faiss / langchain / python_a2a / mysql.connector` 导入正常
 - [x] Milvus Lite 从新路径启动成功，`tour_groups` 共 21 条
 - [x] 语义检索正常：`亲子游 + 北京` 返回「北京环球影城+故宫4日游」等
-- [x] `run_all.py` 全量启动 + 一次完整对话（2026-12-22，网页 200，旅游团 RAG 正常）
+- [x] `scripts/run_all.py` 全量启动 + 一次完整对话（2026-12-22，网页 200，旅游团 RAG 正常）
 
 ## 5. 如何打开新项目
 
@@ -66,11 +66,11 @@ python -m venv .venv
 
 然后：
 
-1. 准备 MySQL 8，创建/导入 `travel_rag`（见 `sql/`）；
+1. 准备 MySQL 8，创建/导入 `travel_rag`（见 `scripts/sql/`）；
 2. 设置环境变量 `DASHSCOPE_API_KEY`；
-3. 启动 Milvus Lite：`start_milvus.bat`；
-4. 首次运行：`.venv\Scripts\python.exe sql\init_tour_group_rag.py`；
-5. 一键启动：`.venv\Scripts\python.exe run_all.py`。
+3. 启动 Milvus Lite：`scripts\start_milvus.bat`；
+4. 首次运行：`.venv\Scripts\python.exe -m scripts.sql.init_tour_group_rag`；
+5. 一键启动：`.venv\Scripts\python.exe -m scripts.run_all`。
 
 ## 7. 旧目录怎么处理
 

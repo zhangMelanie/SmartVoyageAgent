@@ -13,22 +13,22 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from mcp_server.mcp_ticket_server import TicketService  # noqa: E402
-from providers.base import (  # noqa: E402
+from agents.mcp_ticket import TicketService  # noqa: E402
+from domain.providers.base import (  # noqa: E402
     InsuranceProvider,
     RentalProvider,
     TicketProvider,
     TripProvider,
     UnsupportedDataSource,
 )
-from providers.factory import (  # noqa: E402
+from domain.providers.factory import (  # noqa: E402
     get_insurance_provider,
     get_rental_provider,
     get_ticket_provider,
     get_trip_provider,
 )
-from providers.mock import MockTicketProvider, MockTripProvider  # noqa: E402
-from providers.real import RealTicketProvider, RealTripProvider  # noqa: E402
+from domain.providers.mock import MockTicketProvider, MockTripProvider  # noqa: E402
+from domain.providers.real import RealTicketProvider, RealTripProvider  # noqa: E402
 
 
 class FakeTicketProvider:

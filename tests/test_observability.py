@@ -11,16 +11,16 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from observability import (  # noqa: E402
+from infra.observability import (  # noqa: E402
     bind_trace_id,
     extract_task_trace,
     get_trace_id,
     new_trace_id,
     trace_span,
 )
-from observability.fastapi_trace import install_trace_middleware  # noqa: E402
-from observability.langchain import _normalize_usage, trace_config  # noqa: E402
-from observability.trace import _TRACE_FILE  # noqa: E402
+from infra.observability.fastapi_trace import install_trace_middleware  # noqa: E402
+from infra.observability.langchain import _normalize_usage, trace_config  # noqa: E402
+from infra.observability.trace import _TRACE_FILE  # noqa: E402
 
 
 def _read_trace(trace_id: str) -> list:

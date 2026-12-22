@@ -11,7 +11,7 @@ venv/
 # 日志与本地数据
 logs/
 data/milvus/
-evaluation/.cache/
+scripts/evaluation/.cache/
 
 # IDE
 .idea/

@@ -19,8 +19,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from config import get_connection  # noqa: E402
-from orders.service import OrderService  # noqa: E402
+from app.config import get_connection  # noqa: E402
+from domain.orders.service import OrderService  # noqa: E402
 
 
 TEST_DATE = "2099-01-02"
@@ -35,7 +35,7 @@ class TestOrderStateMachine(unittest.TestCase):
             cursor = conn.cursor()
             cursor.execute("SHOW TABLES LIKE 'orders'")
             if not cursor.fetchone():
-                raise unittest.SkipTest("orders 表不存在，请先运行 sql/migrate_orders.py")
+                raise unittest.SkipTest("orders 表不存在，请先运行 scripts/sql/migrate_orders.py")
             cursor.execute("SHOW TABLES LIKE 'tour_group_inventory'")
             if not cursor.fetchone():
                 raise unittest.SkipTest("tour_group_inventory 不存在，请先运行迁移脚本")

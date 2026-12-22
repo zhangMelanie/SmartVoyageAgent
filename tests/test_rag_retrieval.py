@@ -19,15 +19,15 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from evaluation.rag_eval import mrr_at_k, ndcg_at_k, recall_at_k  # noqa: E402
-from rag.retrieval import (  # noqa: E402
+from domain.rag.metrics import mrr_at_k, ndcg_at_k, recall_at_k  # noqa: E402
+from domain.rag.retrieval import (  # noqa: E402
     BM25Index,
     _row_from_group,
     _rrf_fuse,
     search_tour_groups,
     tokenize,
 )
-from rag.tour_catalog import TOUR_GROUPS, tour_embedding_text  # noqa: E402
+from domain.rag.tour_catalog import TOUR_GROUPS, tour_embedding_text  # noqa: E402
 
 
 class TestTourCatalog(unittest.TestCase):

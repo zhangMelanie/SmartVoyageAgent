@@ -15,7 +15,7 @@ providers.factory  ── DATA_SOURCE=mock ──▶ MockTicketProvider / MockTr
                    └─ DATA_SOURCE=real ──▶ RealTicketProvider / RealTripProvider ──▶ 第三方 API（占位）
 ```
 
-- 协议定义在 `providers/base.py`：`TicketProvider`、`RentalProvider`、`InsuranceProvider`，
+- 协议定义在 `domain/providers/base.py`：`TicketProvider`、`RentalProvider`、`InsuranceProvider`，
   由 `TripProvider` 聚合租车与保险能力；
 - 查询与库存操作都通过 Provider，MCP / Agent 层不再直接写 SQL；
 - `DATA_SOURCE=real` 时返回明确的“尚未接入”错误，不伪造成功结果；
@@ -88,13 +88,13 @@ WHERE id = %s AND remaining_seats >= %s;
 
 新增两张表（非破坏性升级）：
 
-- `sql/add_orders_and_inventory.sql`
-- `sql/migrate_orders.py`
-- `sql/init_tour_group_inventory.py`
+- `scripts/sql/add_orders_and_inventory.sql`
+- `scripts/sql/migrate_orders.py`
+- `scripts/sql/init_tour_group_inventory.py`
 
 ```bat
-.venv\Scripts\python.exe sql\migrate_orders.py
-.venv\Scripts\python.exe sql\init_tour_group_inventory.py
+.venv\Scripts\python.exe -m scripts.sql.migrate_orders
+.venv\Scripts\python.exe -m scripts.sql.init_tour_group_inventory
 ```
 
 ## 3. 验证结果
@@ -144,6 +144,6 @@ WHERE id = %s AND remaining_seats >= %s;
 ## 5. 已知边界
 
 - 支付是模拟的，`pay_order` 直接标记 PAID，没有接入真实支付网关；
-- `providers/real.py` 目前是占位实现，接入真实 API 时按同样签名补全；
+- `domain/providers/real.py` 目前是占位实现，接入真实 API 时按同样签名补全；
 - 旅游团语义检索仍走 Milvus，报名库存以 MySQL 为准，查询结果会用 MySQL 余位覆盖 Milvus 展示值；
 - 订单状态机覆盖 MySQL 库存资源；真实第三方占座接口需要额外的补偿事务设计。

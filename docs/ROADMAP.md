@@ -51,7 +51,7 @@
 ### 3.3 三个差异化亮点（按优先级）
 
 1. **框架 Bug 修复**
-   `python-a2a 0.5.4` 的 `to_langchain_tool()` 会把多参数 MCP 工具压成单参数 `input`，导致 `query_tour_group(query_text, city)` 调用失败。项目里用 `utils/mcp_tools.py` 读取 MCP JSON Schema、动态生成 Pydantic 模型并返回 `StructuredTool`，恢复了多参数调用。
+   `python-a2a 0.5.4` 的 `to_langchain_tool()` 会把多参数 MCP 工具压成单参数 `input`，导致 `query_tour_group(query_text, city)` 调用失败。项目里用 `infra/mcp_tools.py` 读取 MCP JSON Schema、动态生成 Pydantic 模型并返回 `StructuredTool`，恢复了多参数调用。
    → 体现：能读框架源码、定位集成层问题，而不是只会调 API。
 
 2. **RAG 评测**
@@ -83,8 +83,8 @@
 
 **验收：** 把 `DATA_SOURCE` 从 `mock` 切到 `real` 时，只有 Provider 工厂变化，MCP 工具和 A2A Agent 无需修改。
 
-> 2026-12-22 完成：`providers/base.py` 定义协议，`providers/mock.py` 为 MySQL 实现，
-> `providers/real.py` 为占位并返回明确错误，`providers/factory.py` 按 `DATA_SOURCE` 选择。
+> 2026-12-22 完成：`domain/providers/base.py` 定义协议，`domain/providers/mock.py` 为 MySQL 实现，
+> `domain/providers/real.py` 为占位并返回明确错误，`domain/providers/factory.py` 按 `DATA_SOURCE` 选择。
 > `tests/test_provider_factory.py` 验证 mock / real / 未知数据源三种切换。
 
 #### 4.2 增补真实 API
@@ -133,7 +133,7 @@
 >
 > 结论：混合检索在召回不降的前提下提升排序；rerank 进一步提升 MRR，但增加约 200ms，
 > 且有一条查询跌出 Top5，因此线上默认 `hybrid`，保留 `hybrid_rerank` 开关。
-> 失败案例与完整明细见 `evaluation/results/`。
+> 失败案例与完整明细见 `scripts/evaluation/results/`。
 
 #### 4.6 订单状态机
 
@@ -145,8 +145,8 @@
 
 **验收：** 给出状态流转图 + 并发测试结果（如 100 并发下单，库存 10，最终成功 10 单）。
 
-> 2026-12-22 完成：`orders/` 实现状态机、幂等、超时 worker；
-> `sql/add_orders_and_inventory.sql` 新增 `orders` 与 `tour_group_inventory`；
+> 2026-12-22 完成：`domain/orders/` 实现状态机、幂等、超时 worker；
+> `scripts/sql/add_orders_and_inventory.sql` 新增 `orders` 与 `tour_group_inventory`；
 > `tests/test_orders_integration.py` 实测 100 线程并发、库存 10 → 成功 10、超卖 0、余量 0。
 > 状态图与边界见 [ORDERS.md](ORDERS.md)。
 
@@ -159,9 +159,9 @@
 
 **验收：** 给出一条请求的链路耗时分解，能定位最慢的环节。
 
-> 2026-12-22 完成：`observability/` 实现 trace/span、LangChain token 回调、FastAPI 中间件；
+> 2026-12-22 完成：`infra/observability/` 实现 trace/span、LangChain token 回调、FastAPI 中间件；
 > A2A 用 `Task.metadata`、MCP 用 HTTP Header 传递 trace/parent；
-> `python -m observability.inspect_trace <trace_id>` 还原调用树。
+> `python -m infra.observability.inspect_trace <trace_id>` 还原调用树。
 >
 > 实测一条「查询火车票」请求：总耗时 11.9s，其中 LLM 9.65s（81%）、
 > A2A 传输约 2.08s、MCP 7.43ms、MySQL 0.87ms。瓶颈定位在 LLM，而不是工具或数据库。
@@ -200,8 +200,8 @@
 | 日期 | 目标 | 改动 | 指标/结果 | 下一步 |
 | --- | --- | --- | --- | --- |
 | 2026-12-22 | 项目跑通 | 本地 Milvus Lite + MySQL + 全部服务 | 8 个服务、6 类查询验证通过 | 数据源抽象 |
-| 2026-12-22 | RAG 评测 | 抽出 `rag/` 检索层；50 条评测集；向量+BM25 RRF；可选 gte-rerank | hybrid Recall@5 1.0 / MRR 0.909；rerank MRR 0.957，+200ms | 数据源抽象 |
-| 2026-12-22 | 数据源抽象 | `providers/` 协议 + mock/real + `DATA_SOURCE` 工厂 | mock/real 切换只改工厂，MCP/Agent 不变 | 订单状态机 |
+| 2026-12-22 | RAG 评测 | 抽出 `domain/rag/` 检索层；50 条评测集；向量+BM25 RRF；可选 gte-rerank | hybrid Recall@5 1.0 / MRR 0.909；rerank MRR 0.957，+200ms | 数据源抽象 |
+| 2026-12-22 | 数据源抽象 | `domain/providers/` 协议 + mock/real + `DATA_SOURCE` 工厂 | mock/real 切换只改工厂，MCP/Agent 不变 | 订单状态机 |
 | 2026-12-22 | 订单状态机 | 乐观锁扣库存、幂等键、超时 worker、支付/取消/退款工具 | 100 并发库存 10 → 成功 10、超卖 0 | 可观测性 |
 | 2026-12-22 | 可观测性 | trace_id 跨 API/A2A/MCP；LLM token 回调；JSONL + inspect CLI | 完整链路 11.9s：LLM 81%、A2A 17%、MCP 7ms、MySQL 1ms | Docker/CI |
 |  |  |  |  |  |
@@ -214,13 +214,13 @@
 cd SmartVoyage
 
 REM 启动 Milvus（单独）
-start_milvus.bat
+scripts\start_milvus.bat
 
 REM 一键启动全部服务
-.venv\Scripts\python.exe run_all.py
+.venv\Scripts\python.exe -m scripts.run_all
 
 REM 重新初始化旅游团向量（会删除并重建集合）
-.venv\Scripts\python.exe sql\init_tour_group_rag.py
+.venv\Scripts\python.exe -m scripts.sql.init_tour_group_rag
 
 REM 网页
 http://127.0.0.1:8080

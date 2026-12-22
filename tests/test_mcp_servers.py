@@ -26,7 +26,7 @@ class TestFormatEncoder(unittest.TestCase):
     """测试 default_encoder 函数和 DateEncoder 类"""
 
     def setUp(self):
-        from utils.format import default_encoder, DateEncoder
+        from infra.format import default_encoder, DateEncoder
         self.default_encoder_func = default_encoder
         self.date_encoder_cls = DateEncoder
 
@@ -84,7 +84,7 @@ class TestWeatherMCPIntegration(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from mcp_server.mcp_weather_server import WeatherService
+        from agents.mcp_weather import WeatherService
         cls.service = WeatherService()
 
     def test_query_weather_single_day(self):
@@ -123,7 +123,7 @@ class TestWeatherMCPIntegration(unittest.TestCase):
 
     # def test_weather_mcp_server_config(self):
     #     """验证天气 MCP 服务器配置"""
-    #     from mcp_server.mcp_weather_server import create_weather_mcp_server
+    #     from agents.mcp_weather import create_weather_mcp_server
     #     server = create_weather_mcp_server()
     #     self.assertEqual(server.name, "WeatherTools")
 
@@ -135,7 +135,7 @@ class TestTicketMCPIntegration(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from mcp_server.mcp_ticket_server import TicketService
+        from agents.mcp_ticket import TicketService
         cls.service = TicketService()
 
     def test_query_train(self):
@@ -210,7 +210,7 @@ class TestTicketMCPIntegration(unittest.TestCase):
 
     # def test_ticket_mcp_server_config(self):
     #     """验证票务 MCP 服务器配置"""
-    #     from mcp_server.mcp_ticket_server import create_ticket_mcp_server
+    #     from agents.mcp_ticket import create_ticket_mcp_server
     #     server = create_ticket_mcp_server()
     #     self.assertEqual(server.name, "TicketTools")
 
@@ -222,7 +222,7 @@ class TestTripMCPIntegration(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from mcp_server.mcp_trip_server import TripService
+        from agents.mcp_trip import TripService
         cls.service = TripService()
 
     def test_query_car_rental(self):
@@ -277,7 +277,7 @@ class TestTripMCPIntegration(unittest.TestCase):
 
     # def test_trip_mcp_server_config(self):
     #     """验证行程 MCP 服务器配置"""
-    #     from mcp_server.mcp_trip_server import create_trip_mcp_server
+    #     from agents.mcp_trip import create_trip_mcp_server
     #     server = create_trip_mcp_server()
     #     self.assertEqual(server.name, "TripTools")
 

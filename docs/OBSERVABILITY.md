@@ -14,7 +14,7 @@
 ## 2. 结构
 
 ```
-observability/
+infra/observability/
 ├── context.py        # trace_id / span_id / 外部父 span 的 contextvars
 ├── trace.py          # TraceSpan，JSON Lines 写入 logs/traces.jsonl
 ├── decorators.py     # @traced_tool：MCP 工具方法 span
